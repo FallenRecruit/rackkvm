@@ -15,7 +15,7 @@
 <aside></aside>
 <main>
   <section data-section="account">
-  <div class="title"><div><h1>My account</h1><p>Your password and how things look to you.</p></div></div>
+  <div class="title"><div><h1>My account</h1><p>Your password.</p></div></div>
   <div class="card split"><div><h2>Change password</h2><p class="hint">Changing it signs you out everywhere else.</p></div>
   <form class="facts" id="password">
     <label>Current password <input type="password" name="current" autocomplete="current-password" required></label>
@@ -24,6 +24,10 @@
     <p id="message" role="status"></p>
     <div class="actions"><button class="primary">Change password</button></div>
   </form></div>
+  </section>
+
+  <section data-section="preferences">
+  <div class="title"><div><h1>Preferences</h1><p>How things look to you. Other users keep theirs.</p></div></div>
   <div class="card split"><div><h2>Pointer colour</h2><p class="hint">The ring others see when you click to point something out.</p></div>
   <div class="facts"><label>Colour <input type="color" id="colour"></label></div></div>
   <div class="card split"><div><h2>Settings menu on phones</h2><p class="hint">How the categories on these pages are shown on a narrow screen.</p></div>
@@ -35,6 +39,16 @@
   <div class="facts"><label>Show <select id="top-button">
     <option value="settings">A Settings button</option>
     <option value="icon">A user icon with a menu</option>
+  </select></label></div></div>
+  <div class="card split"><div><h2>Top bars</h2><p class="hint">Fixed above the picture, or floating over it as one panel that you drag by the dotted handle. Each browser remembers where you left it.</p></div>
+  <div class="facts"><label>Keep them <select id="bars">
+    <option value="fixed">Fixed at the top</option>
+    <option value="floating">Floating and movable</option>
+  </select></label></div></div>
+  <div class="card split"><div><h2>Fade floating bars</h2><p class="hint">Hide the floating panel while the pointer is away from it. It comes back when you move near. Applies when the top bars are floating.</p></div>
+  <div class="facts"><label>Fade them <select id="fade">
+    <option value="never">Never</option>
+    <option value="away">When the pointer is away</option>
   </select></label></div></div>
   <div class="card split"><div><h2>Status lights</h2><p class="hint">How the lights sit in their two boxes on the main page.</p></div>
   <div class="facts"><label>Arrange them <select id="lamps">

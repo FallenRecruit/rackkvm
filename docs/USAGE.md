@@ -19,7 +19,7 @@ The buttons at the top are your computers. The dot shows the power light:
 Click one to see its screen and control it. Two small boxes on the lower toolbar line then show that
 computer's lights: power, disk activity and the USB connection in one, and Num, Caps and Scroll Lock
 in the other. Green is on, and amber is a blinking power light or a suspended USB connection. Hover a
-light to read its state. Under **My account**, **Status lights** sets whether the lights in each box
+light to read its state. **Status lights** under **Preferences** sets whether the lights in each box
 are stacked or side by side.
 
 Video only runs while someone is watching. See **Sharing a computer** for what happens when two
@@ -109,7 +109,7 @@ and see every category under **Settings**.
 **First time:** the login page asks for the install password, then creates the first administrator.
 The install password is not used after that.
 
-The sidebar on those pages lists the categories: **My account**, **Video**, **Status**, **Computers**,
+The sidebar on those pages lists the categories: **My account**, **Preferences**, **Video**, **Status**, **Computers**,
 **Users**, **Email**, **Certificate**, **Audit log**, **Updates and power**, and **Backup and reset**. **Light / dark** switches the
 colours; each browser remembers its choice.
 
@@ -157,6 +157,21 @@ one it may only make a shortcut. It still needs the box to be reachable: nothing
 current one is needed). Light / dark and Sign out are in the sidebar. Changing the password signs that user out everywhere
 else and cancels any unused reset link.
 
+## Preferences
+
+**Settings**, **Preferences** holds your own choices, saved with your account:
+
+- **Pointer colour:** the ring others see when you point something out.
+- **Settings menu on phones:** a row you scroll sideways, or a drop-down list.
+- **Main page button:** the **Settings** button, or a user icon whose menu has Settings, Light / dark
+  and Sign out. On a phone the icon stays on the top line.
+- **Top bars:** fixed, or floating over the picture as one panel, so the picture gets the whole
+  window. Drag it by the dotted handle, or double-click the handle to put it back. Each browser
+  remembers where it was left. **Fullscreen** still shows the picture only.
+- **Fade floating bars:** hides the floating panel while the pointer is away from it, and brings it
+  back when you move near. On a touch screen, the first tap where it was only brings it back.
+- **Status lights:** stacked or side by side.
+
 ## Video format
 
 The picture is **MJPEG** by default: the capture chip's own frames, with the least delay, but often
@@ -199,12 +214,6 @@ The key is kept on the box in a file only the service can read, and is not part 
 If the new certificate stops you getting in, run `sudo rm /var/lib/multikvm/tls.pem` and
 `sudo systemctl restart multikvm` on the box.
 
-On a phone the categories are a row you scroll sideways. To have a drop-down list instead, change
-**Settings menu on phones** under **My account**. The choice is saved per user.
-
-**Main page button** under **My account** swaps the **Settings** button for a user icon. Its menu
-has Settings, Light / dark and Sign out, and on a phone it stays on the top line.
-
 ## Audit log
 
 **Settings**, **Audit log** (administrators) lists changes made on the settings pages: when, who,
@@ -223,7 +232,7 @@ answer. If they leave, control passes to whoever has been waiting longest. Admin
 **Take control**.
 
 Without control, **clicking the picture flashes a ring with your name** on everyone's screen, to show
-where to click. Pick the ring's colour under **Settings**, in **My account**.
+where to click. Pick the ring's colour under **Settings**, in **Preferences**.
 
 **Ping**, in the top corner of the picture, is the network round trip between your browser and the
 KVM box. It does not include the delay of capturing and showing the video.

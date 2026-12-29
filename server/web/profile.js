@@ -27,6 +27,10 @@
   topButton.onchange = () => save("button", topButton.value);
   const lamps = document.getElementById("lamps");
   lamps.onchange = () => save("lamps", lamps.value);
+  const bars = document.getElementById("bars");
+  bars.onchange = () => save("bars", bars.value);
+  const fade = document.getElementById("fade");
+  fade.onchange = () => save("fade", fade.value);
   const fps = document.getElementById("fps");
   fps.onchange = () => save("fps", fps.value);
   const still = document.getElementById("still");
@@ -36,6 +40,8 @@
     style.value = user.menu;
     topButton.value = user.button;
     lamps.value = user.lamps;
+    bars.value = user.bars;
+    fade.value = user.fade;
     fps.value = user.fps;
     still.value = user.still;
     colour.value = user.colour;

@@ -226,7 +226,7 @@ async def set_preference(request):
         request.app["users"].set_choice(current_email(request), key, value)
     except ValueError as error:
         raise web.HTTPBadRequest(text=str(error))
-    what = {"menu": "phone menu style", "button": "main page button", "lamps": "status light layout",
+    what = {"menu": "phone menu style", "button": "main page button", "lamps": "status light layout", "bars": "top bar position", "fade": "floating bar fading",
             "fps": "video frame rate", "still": "still screen video setting"}[key]
     audit(request, f"Changed their {what}")
     return web.json_response({})

@@ -83,6 +83,14 @@ nav button.blink::before { background: var(--warn); }
 #state { display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; line-height: 1.2; min-height: 44px; padding: .35rem 1rem; background: var(--raised); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); font-variant-numeric: tabular-nums; }
 #note { font-size: 15px; color: var(--warn); }
 #note:empty { display: none; }
+#drag { display: none; }
+body.floating header { position: fixed; z-index: 5; width: min(46rem, calc(100vw - 1rem)); border: 1px solid var(--line-strong); border-radius: 12px; }
+body.floating #drag { display: inline-flex; align-items: center; justify-content: center; padding: 0 .35rem; cursor: grab; touch-action: none; }
+body.floating #drag:active { cursor: grabbing; }
+body.floating header { transition: opacity .25s; }
+body.floating header.faded { opacity: 0; }
+body.floating header.faded * { pointer-events: none; }
+#drag svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
 #app { margin-left: auto; }
 #user-menu { position: relative; }
 #user-button { padding: 0; width: 44px; border-radius: 99px; }

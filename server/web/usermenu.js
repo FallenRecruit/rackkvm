@@ -28,6 +28,7 @@
     if (!response.ok) return;
     const user = await response.json();
     document.body.classList.toggle("lamps-row", user.lamps === "row");
+    floatBars(user.bars === "floating", user.fade === "away");
     const icon = user.button === "icon";
     menu.hidden = !icon;
     document.getElementById("settings-button").hidden = icon;

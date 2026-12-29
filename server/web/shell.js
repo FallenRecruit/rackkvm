@@ -5,6 +5,7 @@
 (() => {
   const PAGES = [
     ["/profile.html", "account", "My account", "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"],
+    ["/profile.html", "preferences", "Preferences", "M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M14 4v4M8 10v4M18 16v4"],
     ["/profile.html", "video", "Video", "M2 6h14v12H2zM16 10l6-4v12l-6-4"],
     ["/settings.html", "status", "Status", "M3 12h4l3-8 4 16 3-8h4"],
     ["/settings.html", "computers", "Computers", "M3 4h18v12H3zM8 21h8M12 16v5"],
