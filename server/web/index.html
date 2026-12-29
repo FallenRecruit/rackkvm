@@ -46,6 +46,16 @@
 </header>
 <main id="screen" tabindex="0">
   <img id="video" alt="" draggable="false">
+  <div id="ping" title="Network round trip to the KVM box" hidden></div>
+  <div id="busy" hidden>
+    <p id="busy-text"></p>
+    <p id="busy-note" class="hint" role="status"></p>
+    <div class="row">
+      <button id="ask" class="primary">Request access</button>
+      <button id="force">Join anyway</button>
+    </div>
+  </div>
+  <div id="requests" aria-live="polite"></div>
 </main>
 <div id="keybar" hidden>
   <button data-mod="1" aria-pressed="false">Ctrl</button>

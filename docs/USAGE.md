@@ -135,6 +135,15 @@ The setup page is only available while the box has no accounts.
 
 The mail password is stored on the box in a file only the service can read, not encrypted.
 
+## Sharing a computer
+
+If someone is already using a computer, you see their name and **Request access** instead of the
+picture. They get **Allow** or **Decline**, and have 30 seconds to answer. Allow lets you both view
+and control it. If they leave, you are let in. Administrators also have **Join anyway**.
+
+**Ping**, in the corner of the picture, is the network round trip between your browser and the KVM
+box. It does not include the delay of capturing and showing the video.
+
 ## Settings
 
 **Settings** (under **Menu** on a phone) covers the following.

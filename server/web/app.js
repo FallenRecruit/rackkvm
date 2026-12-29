@@ -25,7 +25,8 @@ const MODS = {
 };
 const COMBOS = { "ctrl+alt+del": [5, [0x4c]], "win": [8, []], "alt+tab": [4, [0x2b]] };
 
-let current = null, socket = null, dropped = false;
+let current = null, socket = null, joined = false;
+let shownRequests = "";
 let mods = 0, buttons = 0;
 const keys = new Set();
 let pointer = { x: 0.5, y: 0.5 }, moved = false, rel = { x: 0, y: 0 };
@@ -43,16 +44,29 @@ function releaseAll() {
 function connect() {
   const id = current;
   socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/${id}/ws`);
-  socket.onmessage = (event) => showStatus(JSON.parse(event.data));
-  socket.onopen = () => {
-    // After a dropped connection the picture has stopped too, so load it again.
-    if (dropped) video.src = `/api/${id}/stream?t=${Date.now()}`;
-    dropped = false;
+  const connection = socket;
+  socket.onmessage = (event) => {
+    if (connection !== socket) return;  // switched to another computer meanwhile
+    const message = JSON.parse(event.data);
+    if (message.t === "status") {
+      showStatus(message);
+      showRequests(message.requests);
+    } else if (message.t === "joined") {
+      joined = true;
+      $("busy").hidden = true;
+      video.src = `/api/${id}/stream?t=${Date.now()}`;
+      ping();
+    } else if (message.t === "busy") {
+      showBusy(message);
+    } else if (message.t === "pong") {
+      $("ping").textContent = `Ping ${Math.round(performance.now() - message.n)} ms`;
+      $("ping").hidden = !joined;
+    }
   };
   socket.onclose = () => {
     if (current !== id) return;
+    leave();
     $("state").textContent = "Disconnected, retrying…";
-    dropped = true;
     setTimeout(() => { if (current === id) connect(); }, 1000);
   };
 }
@@ -62,12 +76,65 @@ function select(id) {
   releaseAll();
   const old = socket;
   current = id;
-  dropped = false;
+  leave();
   if (old) old.close();
-  connect();
-  video.src = `/api/${id}/stream?t=${Date.now()}`;
+  connect();  // the picture starts once the server lets us in
   for (const b of $("targets").children) b.setAttribute("aria-pressed", b.dataset.id === id);
   screen.focus();
+}
+
+// Clears everything that belongs to one connection.
+function leave() {
+  joined = false;
+  video.removeAttribute("src");
+  $("busy").hidden = true;
+  $("ping").hidden = true;
+  showRequests([]);
+}
+
+const ping = () => send({ t: "ping", n: performance.now() });
+setInterval(ping, 2000);
+
+function showBusy(s) {
+  joined = false;
+  video.removeAttribute("src");
+  $("ping").hidden = true;
+  $("busy").hidden = false;
+  $("state").textContent = "In use";
+  $("busy-text").textContent = `${s.holders.join(", ")} is using this computer.`;
+  $("busy-note").textContent = s.asked ? "Waiting for an answer…" : s.note;
+  $("ask").disabled = s.asked;
+  $("force").hidden = !s.admin;
+}
+
+// Rebuilt only when the list changes, so a button is not replaced mid-click.
+function showRequests(list) {
+  const ids = list.map((r) => r.id).join();
+  if (ids === shownRequests) return;
+  shownRequests = ids;
+  $("requests").replaceChildren(...list.map((r) => {
+    const box = document.createElement("div");
+    const text = document.createElement("span");
+    text.textContent = `${r.name} is asking to join.`;
+    box.append(text);
+    for (const [label, allow] of [["Allow", true], ["Decline", false]]) {
+      const button = document.createElement("button");
+      button.textContent = label;
+      button.onclick = () => { send({ t: "answer", id: r.id, allow }); screen.focus(); };
+      box.append(button);
+    }
+    return box;
+  }));
+}
+
+$("ask").onclick = () => send({ t: "request" });
+$("force").onclick = () => send({ t: "join" });
+// Clicks and keys on these boxes are for this page, not the computer.
+for (const panel of [$("busy"), $("requests")]) {
+  for (const type of ["mousedown", "contextmenu", "wheel", "keydown", "keyup",
+                      "touchstart", "touchmove", "touchend", "touchcancel"]) {
+    panel.addEventListener(type, (e) => e.stopPropagation());
+  }
 }
 
 function showStatus(s) {
@@ -89,7 +156,7 @@ async function refresh() {
   if (current && !list.some((t) => t.id === current)) {  // the one being viewed was removed
     current = null;
     socket?.close();
-    video.removeAttribute("src");
+    leave();
     $("state").textContent = "Choose a target";
   }
   if (!list.length) $("state").textContent = "No computers are available to you.";
@@ -213,7 +280,7 @@ for (const button of document.querySelectorAll("[data-combo]")) {
 }
 for (const button of document.querySelectorAll("[data-switch]")) {
   button.onclick = () => {
-    if (current && confirm(`${button.textContent}: ${current}?`)) {
+    if (current && joined && confirm(`${button.textContent}: ${current}?`)) {
       send({ t: "switch", name: button.dataset.switch });
     }
     screen.focus();
