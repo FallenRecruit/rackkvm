@@ -446,12 +446,15 @@ def describe_browser(agent):
 
 
 def network_counters(sys_dir):
-    """Bytes through each real network port since boot; virtual ones are skipped."""
+    """Bytes through each connected network port since boot; virtual ones are skipped."""
     result = []
     for folder in sorted(Path(sys_dir, "class", "net").glob("*")):
         if not (folder / "device").exists():
             continue
         try:
+            # "1" with a live link. Unreadable while the port is switched off.
+            if (folder / "carrier").read_text().strip() != "1":
+                continue
             result.append({"name": folder.name, **{
                 key: int((folder / "statistics" / f"{key}_bytes").read_text())
                 for key in ("rx", "tx")}})

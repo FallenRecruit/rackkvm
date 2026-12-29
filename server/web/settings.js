@@ -173,7 +173,7 @@ async function status() {
     "Nobody is viewing a computer.");
   list("network", now.network.map((n) =>
     `${n.name}: ${speed("network", "name", n, "rx")} in, ${speed("network", "name", n, "tx")} out`),
-    "No network port found.");
+    "No network port is connected.");
   list("usb", now.usb.map((u) =>
     `${u.name}: video ${speed("usb", "id", u, "video")}, serial ${speed("usb", "id", u, "serial")}`),
     "No computers added.");

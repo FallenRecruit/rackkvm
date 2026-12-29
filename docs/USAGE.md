@@ -159,7 +159,7 @@ KVM box. It does not include the delay of capturing and showing the video.
 
 For administrators, **Settings** (under **Menu** on a phone) also covers the following.
 
-**Status:** who is viewing which computer, how busy the network ports are, and an estimate of
+**Status:** who is viewing which computer, how busy the connected network ports are, and an estimate of
 the USB traffic from each computer's capture device and serial adapter.
 
 **Computers:** add, rename or remove computers and choose each one's capture device and serial
