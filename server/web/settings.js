@@ -168,6 +168,21 @@ async function status() {
     const old = previous?.[group].find((o) => o[key] === item[key]);
     return old ? rate(Math.max(0, item[field] - old[field]) / (now.time - previous.time)) : "…";
   };
+  // Raw numbers for the graphs, once there are two readings to compare.
+  if (previous) {
+    const per = (group, key, item, field) => {
+      const old = previous[group].find((o) => o[key] === item[key]);
+      return old ? Math.max(0, item[field] - old[field]) / (now.time - previous.time) : 0;
+    };
+    graphs("network", now.network.map((n) => ({
+      key: n.name, title: n.name, names: ["In", "Out"],
+      values: [per("network", "name", n, "rx"), per("network", "name", n, "tx")],
+    })));
+    graphs("usb", now.usb.map((u) => ({
+      key: u.id, title: u.name, names: ["Video", "Serial"],
+      values: [per("usb", "id", u, "video"), per("usb", "id", u, "serial")],
+    })));
+  }
   list("viewers", now.viewers.map((v) =>
     `${v.user}, ${v.address} (${v.browser}), viewing ${v.computer} for ${duration(v.seconds)}`),
     "Nobody is viewing a computer.");

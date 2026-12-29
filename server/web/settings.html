@@ -14,8 +14,8 @@
   <section data-section="status">
   <div class="title"><div><h1>Status</h1><p>Who is connected and how busy the box is.</p></div></div>
   <div class="card split"><div><h2>Connected users</h2></div><div class="facts"><ul id="viewers"></ul></div></div>
-  <div class="card split"><div><h2>Network</h2></div><div class="facts"><ul id="network"></ul></div></div>
-  <div class="card split"><div><h2>USB (estimated)</h2><p class="hint">Counts the video and serial data the server handles. A computer's video only counts while someone is watching it.</p></div><div class="facts"><ul id="usb"></ul></div></div>
+  <div class="card split"><div><h2>Network</h2><button type="button" data-graph="network">Show graph</button></div><div class="facts"><ul id="network"></ul><div class="graphs" id="network-graphs" hidden></div></div></div>
+  <div class="card split"><div><h2>USB (estimated)</h2><p class="hint">Counts the video and serial data the server handles. A computer's video only counts while someone is watching it.</p><button type="button" data-graph="usb">Show graph</button></div><div class="facts"><ul id="usb"></ul><div class="graphs" id="usb-graphs" hidden></div></div></div>
   </section>
 
   <section data-section="computers">
@@ -68,6 +68,7 @@
   </fieldset>
 </template>
 <script src="/shell.js"></script>
+<script src="/graphs.js"></script>
 <script src="/settings.js"></script>
 </body>
 </html>
