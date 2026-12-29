@@ -107,7 +107,7 @@ and see every category under **Settings**.
 The install password is not used after that.
 
 The sidebar on those pages lists the categories: **My account**, **Video**, **Status**, **Computers**,
-**Users**, **Email**, **Certificate**, **Updates and power**, and **Backup and reset**. **Light / dark** switches the
+**Users**, **Email**, **Certificate**, **Audit log**, **Updates and power**, and **Backup and reset**. **Light / dark** switches the
 colours; each browser remembers its choice.
 
 **Users and email:**
@@ -184,6 +184,15 @@ The key is kept on the box in a file only the service can read, and is not part 
 
 If the new certificate stops you getting in, run `sudo rm /var/lib/multikvm/tls.pem` and
 `sudo systemctl restart multikvm` on the box.
+
+## Audit log
+
+**Settings**, **Audit log** (administrators) lists changes made on the settings pages: when, who,
+from which address and what. It covers users and their computers, computer and email settings,
+passwords and personal preferences, the certificate, backups, restores, factory reset, updates and
+power. It shows the newest 500; older entries are trimmed once the file passes 1 MB, keeping 2000. Passwords
+and keys are never recorded. The pages cannot edit or clear it, a factory reset or restore leaves
+it in place, and it is not part of backups. Logins and use of the computers are not recorded.
 
 ## Sharing a computer
 

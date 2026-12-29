@@ -70,6 +70,15 @@
   </div>
   </section>
 
+  <section data-section="audit">
+  <div class="title"><div><h1>Audit log</h1><p>Changes made on the settings pages, newest first.</p></div><button type="button" id="audit-refresh">Refresh</button></div>
+  <p id="audit-message" role="status"></p>
+  <div class="card table"><table>
+    <thead><tr><th>When</th><th>Who</th><th>From</th><th>What changed</th></tr></thead>
+    <tbody id="audit"></tbody>
+  </table></div>
+  </section>
+
   <section data-section="certificate">
   <div class="title"><div><h1>Certificate</h1><p>What browsers use to check they have reached this box over HTTPS.</p></div></div>
   <div class="card split"><div><h2>In use now</h2></div><div class="facts"><ul id="cert-now"></ul></div></div>

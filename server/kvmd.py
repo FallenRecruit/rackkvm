@@ -21,6 +21,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.append(str(HERE.parent / "tools"))
 
 import h264  # noqa: E402
+from audit import Audit  # noqa: E402
 from certificate import Certificate  # noqa: E402
 import accounts  # noqa: E402
 import mailer  # noqa: E402
@@ -149,9 +150,19 @@ async def put_settings(request):
         temporary = app["targets_file"].with_suffix(".tmp")
         temporary.write_text(json.dumps(configs, indent=2), encoding="utf-8")
         temporary.replace(app["targets_file"])
+        old = {t.id: t.config for t in app["targets"].values()}
         await apply_targets(app, configs)
         app["users"].keep_computers(app["targets"])
-    log.info("settings saved by %s: %d computers", request.remote, len(configs))
+    new = {c["id"]: c for c in configs}
+    changes = [f"added {new[i]['name']}" for i in new if i not in old]
+    changes += [f"removed {old[i]['name']}" for i in old if i not in new]
+    for i in new:
+        if i in old:
+            fields = sorted(k for k in set(old[i]) | set(new[i]) if old[i].get(k) != new[i].get(k))
+            if fields:
+                changes.append(f"changed {new[i]['name']} ({', '.join(fields)})")
+    if changes:
+        accounts.audit(request, f"Computers: {'; '.join(changes)}")
     return web.json_response({})
 
 
@@ -282,7 +293,8 @@ async def put_certificate(request):
     except OSError as error:
         log.error("certificate: %s", error)
         raise web.HTTPInternalServerError(text="Could not save it; see the service log")
-    log.info("certificate changed by %s", accounts.current_email(request))
+    accounts.audit(request, "Went back to the installer's certificate" if data.get("default") is True
+                   else f"Uploaded a certificate for {', '.join(certificate.describe()['names'])}")
     return web.json_response(certificate.describe())
 
 
@@ -358,7 +370,7 @@ async def start_update(request):
     """Only leaves a note; a separate root service does the work."""
     if not same_origin(request):
         raise web.HTTPForbidden()
-    log.info("update requested by %s", request.remote)
+    accounts.audit(request, "Started a software update")
     request.app["update"]["request"].touch()
     return web.json_response({})
 
@@ -378,7 +390,7 @@ async def power(request):
     # Cutting an update off half way could leave a broken install.
     if paths["request"].exists() or read_settings(paths["status"]).get("state") == "running":
         raise web.HTTPConflict(text="An update is running. Try again when it has finished.")
-    log.info("%s requested by %s", action, request.remote)
+    accounts.audit(request, "Rebooted the KVM box" if action == "reboot" else "Shut down the KVM box")
     request.app["power_request"].write_text(action, encoding="ascii")
     return web.json_response({})
 
@@ -393,7 +405,7 @@ async def backup(request):
     data = await accounts.body(request)
     await accounts.confirm_password(request, data.get("password", ""))
     app = request.app
-    log.info("backup downloaded by %s", accounts.current_email(request))
+    accounts.audit(request, "Downloaded a backup")
     return web.json_response({
         "multikvm_backup": BACKUP_VERSION,
         "targets": [t.config for t in app["targets"].values()],
@@ -450,7 +462,7 @@ async def restore(request):
             app["mail_file"].unlink(missing_ok=True)
         save_private(app["targets_file"], targets)
         await apply_targets(app, targets)
-    log.info("backup restored by %s", email)
+    accounts.audit(request, "Restored a backup", email)
     return web.json_response({})
 
 
@@ -467,7 +479,7 @@ async def factory_reset(request):
                      app["targets_file"]):
             path.unlink(missing_ok=True)
         await apply_targets(app, app["config_targets"])
-    log.warning("factory reset by %s", email)
+    accounts.audit(request, "Factory reset", email)
     return web.json_response({})
 
 
@@ -746,6 +758,7 @@ def make_app(config, password):
         "version": Path(config.get("version_file", HERE / "version")),
     }
     app["certificate"] = None  # main() sets it when serving HTTPS
+    app["audit"] = Audit(Path(config.get("state_dir", "/var/lib/multikvm")) / "audit.jsonl")
     app["power_request"] = Path(config.get("state_dir", "/var/lib/multikvm")) / "power-request"
     app["sockets"] = {}
     app["viewers"], app["control"] = {}, {}

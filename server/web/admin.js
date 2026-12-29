@@ -257,3 +257,28 @@ loadMail();
     if (confirm("Go back to the installer's certificate?")) change({ default: true });
   };
 })();
+
+// ----------------------------------------------------------------- Audit log
+
+(() => {
+  const say = (text) => { document.getElementById("audit-message").textContent = text; };
+
+  async function load() {
+    const response = await fetch("/api/audit");
+    if (!response.ok) { say("Could not load the log. Log in again?"); return; }
+    const entries = await response.json();
+    say(entries.length ? "" : "Nothing has been changed yet.");
+    document.getElementById("audit").replaceChildren(...entries.map((e) => {
+      const row = document.createElement("tr");
+      for (const text of [new Date(e.time * 1000).toLocaleString(), e.user, e.address, e.action]) {
+        row.append(Object.assign(document.createElement("td"), { textContent: text }));
+      }
+      return row;
+    }));
+  }
+
+  document.getElementById("audit-refresh").onclick = load;
+  // Fresh each time the category is opened.
+  addEventListener("hashchange", () => { if (location.hash === "#audit") load(); });
+  load();
+})();

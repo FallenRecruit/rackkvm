@@ -79,6 +79,11 @@ async def require_login(request, handler):
     return response
 
 
+def audit(request, action, email=None):
+    """Record a change. Give the email where the session does not say who it is."""
+    request.app["audit"].record(email or current_email(request), request.remote, action)
+
+
 def end_sessions(app, email, keep=None):
     for token, (_, owner) in list(app["sessions"].items()):
         if owner == email and token != keep:
@@ -169,6 +174,7 @@ async def setup(request):
                                      data.get("last", ""), True, data["password"])
         except ValueError as error:
             raise web.HTTPBadRequest(text=str(error))
+    audit(request, "Set up the box and created the first administrator", email)
     response = web.json_response({})
     start_session(request, response, email)
     return response
@@ -184,7 +190,7 @@ async def change_password(request):
     except ValueError as error:
         raise web.HTTPBadRequest(text=str(error))
     end_sessions(request.app, email, keep=request.cookies.get(COOKIE))
-    log.info("password changed by %s", email)
+    audit(request, "Changed their password")
     return web.json_response({})
 
 
@@ -194,6 +200,7 @@ async def set_colour(request):
         request.app["users"].set_colour(current_email(request), data.get("colour", ""))
     except ValueError as error:
         raise web.HTTPBadRequest(text=str(error))
+    audit(request, "Changed their pointer colour")
     return web.json_response({})
 
 
@@ -204,6 +211,10 @@ async def set_quality(request):
                                          data.get("mbit"))
     except ValueError as error:
         raise web.HTTPBadRequest(text=str(error))
+    quality = request.app["users"].quality(current_email(request))
+    if quality == "custom":
+        quality = f"custom, {request.app['users'].mbit(current_email(request))} Mbit/s"
+    audit(request, f"Changed their video quality to {quality}")
     return web.json_response({})
 
 
@@ -254,7 +265,7 @@ async def reset(request):
     except ValueError as error:
         raise web.HTTPBadRequest(text=str(error))
     end_sessions(request.app, email)
-    log.info("password set for %s", email)
+    audit(request, "Set a password from an emailed link", email)
     return web.json_response({})
 
 
@@ -287,7 +298,8 @@ async def add_user(request):
                                          data.get("last", ""), data.get("admin") is True)
     except ValueError as error:
         raise web.HTTPBadRequest(text=str(error))
-    log.info("user %s added by %s", email, current_email(request))
+    admin = " as an administrator" if data.get("admin") is True else ""
+    audit(request, f"Added user {email}{admin}")
     return await invite(request, email)
 
 
@@ -297,6 +309,7 @@ async def send_link(request):
     email = request.match_info["email"]
     if not request.app["users"].get(email):
         raise web.HTTPNotFound()
+    audit(request, f"Sent {email} a password link")
     return await invite(request, email)
 
 
@@ -312,7 +325,8 @@ async def set_computers(request):
         request.app["users"].set_computers(email, wanted)
     except ValueError as error:
         raise web.HTTPBadRequest(text=str(error))
-    log.info("%s may now use %s, set by %s", email, wanted, current_email(request))
+    names = ", ".join(targets[c].name for c in wanted) or "none"
+    audit(request, f"Set the computers for {email} to: {names}")
     return web.json_response({})
 
 
@@ -328,7 +342,7 @@ async def remove_user(request):
     except ValueError as error:
         raise web.HTTPBadRequest(text=str(error))
     end_sessions(request.app, email)
-    log.info("user %s removed by %s", email, current_email(request))
+    audit(request, f"Removed user {email}")
     return web.json_response({})
 
 
@@ -343,11 +357,16 @@ async def get_mail(request):
 async def put_mail(request):
     data = await body(request)
     path = request.app["mail_file"]
+    old = load(path)
     try:
-        save_private(path, mailer.check_settings(data, load(path)))
+        new = mailer.check_settings(data, old)
     except ValueError as error:
         raise web.HTTPBadRequest(text=str(error))
-    log.info("email settings saved by %s", current_email(request))
+    save_private(path, new)
+    # Which settings, never their values: one of them is a password.
+    changed = sorted(k for k in set(old) | set(new) if old.get(k) != new.get(k))
+    if changed:
+        audit(request, f"Changed the email settings: {', '.join(changed)}")
     return web.json_response({})
 
 
@@ -360,7 +379,13 @@ async def test_mail(request):
     return web.json_response({"error": error, "to": to})
 
 
+@admin_only
+async def get_audit(request):
+    return web.json_response(request.app["audit"].recent())
+
+
 def add_routes(router):
+    router.add_get("/api/audit", get_audit)
     router.add_post("/login", login)
     router.add_post("/api/logout", logout)
     router.add_get("/api/me", me)
