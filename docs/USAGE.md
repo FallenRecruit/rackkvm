@@ -166,7 +166,8 @@ else and cancels any unused reset link.
 - **Main page button:** the **Settings** button, or a user icon whose menu has Settings, Light / dark
   and Sign out. On a phone the icon stays on the top line.
 - **Top bars:** fixed, or floating over the picture as one panel, so the picture gets the whole
-  window. Drag it by the dotted handle, or double-click the handle to put it back. Each browser
+  window. Drag it by the dotted handle, and drag its bottom right corner to make it wider or narrower (the
+  buttons rearrange to suit). Double-click the dotted handle to put it back. Each browser
   remembers where it was left. **Fullscreen** still shows the picture only.
 - **Fade floating bars:** hides the floating panel while the pointer is away from it, and brings it
   back when you move near. On a touch screen, the first tap where it was only brings it back.
