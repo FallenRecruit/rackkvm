@@ -50,6 +50,9 @@
     <label>Username (blank if not needed) <input name="username" autocomplete="off"></label>
     <label>Password <input name="password" type="password" autocomplete="new-password"></label>
     <label>Web address of this KVM (used in emailed links) <input name="url" type="url" required></label>
+    <label class="check"><input type="checkbox" name="any_hostname"> Allow a certificate issued for another hostname</label>
+    <p class="hint">For a mail server reached by a different name from the one on its certificate.
+      The certificate must still be trusted and in date.</p>
     <div class="actions">
       <button class="primary">Save</button>
       <button type="button" id="test">Send test email</button>

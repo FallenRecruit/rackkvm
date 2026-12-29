@@ -115,7 +115,9 @@ The install password is not used after that.
   and unticking one disconnects them from it.
 - **Email:** your mail server, port, security, login, the sender address, and the web address people
   use to reach the KVM (emailed links start with it). Press **Save**, then **Send test email**,
-  which goes to your own address.
+  which goes to your own address. If the test fails because the certificate is for a different
+  hostname, tick **Allow a certificate issued for another hostname**. The certificate must still be
+  trusted and in date, so a self-signed one is rejected either way.
 
 The mail password is stored on the box in a file only the service can read, not encrypted.
 

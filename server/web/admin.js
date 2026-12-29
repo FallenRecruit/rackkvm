@@ -109,6 +109,7 @@ async function loadMail() {
   for (const name of ["host", "security", "port", "sender", "username", "url"]) {
     if (settings[name] !== undefined) mail[name].value = settings[name];
   }
+  mail.any_hostname.checked = !!settings.any_hostname;
   if (!settings.url) mail.url.value = location.origin;
   mail.password.value = "";
   mail.password.placeholder = settings.has_password ? "Saved. Leave blank to keep it" : "";

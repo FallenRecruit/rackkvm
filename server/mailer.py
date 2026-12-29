@@ -33,7 +33,8 @@ def check_settings(submitted, current):
         if (settings["host"], security) != (current.get("host"), current.get("security")):
             raise ValueError("Enter the password again for the new server")
         password = current["password"]
-    return {**settings, "port": port, "password": password if settings["username"] else ""}
+    any_hostname = submitted.get("any_hostname") in (True, "on")
+    return {**settings, "any_hostname": any_hostname, "port": port, "password": password if settings["username"] else ""}
 
 
 def send(settings, to, subject, body):
@@ -42,6 +43,9 @@ def send(settings, to, subject, body):
     message["From"], message["To"], message["Subject"] = settings["sender"], to, subject
     message.set_content(body)
     context = ssl.create_default_context()
+    if settings.get("any_hostname"):
+        # Only the name goes unchecked; the certificate must still be a trusted one.
+        context.check_hostname = False
     if settings["security"] == "tls":
         server = smtplib.SMTP_SSL(settings["host"], settings["port"], timeout=20, context=context)
     else:
