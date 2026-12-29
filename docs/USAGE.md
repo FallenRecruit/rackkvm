@@ -163,7 +163,13 @@ Each browser remembers its own choice, so you can use MJPEG at your desk and H.2
 VPN. Each H.264 viewer runs its own encoder.
 
 **Settings**, **Video** sets your H.264 quality: **Low**, **Medium**, **High** (the default) or
-**Best**. It is saved with your account and used the next time the picture starts.
+**Best**, or **Custom network target**. It is saved with your account and used the next time the
+picture starts.
+
+The custom target is from 1 to 100 Mbit/s for each viewer. It is what the encoder aims for while the
+screen is moving; a still screen uses much less. Some processors, including the N150's low-power
+encoder, need Intel's HuC firmware for this mode (Debian's `firmware-intel-graphics`). If H.264 only fails with
+a custom target, pick one of the four levels instead.
 
 H.264 needs Chrome, Edge or another browser with WebCodecs. If it cannot start, the page goes back
 to MJPEG and says so.

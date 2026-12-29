@@ -6,17 +6,26 @@
 
   const colour = document.getElementById("colour");
   const quality = document.getElementById("quality");
+  const mbit = document.getElementById("mbit");
+  const showTarget = () => {
+    document.getElementById("mbit-field").hidden = quality.value !== "custom";
+  };
   fetch("/api/me").then((r) => r.json()).then((user) => {
     colour.value = user.colour;
     quality.value = user.quality;
+    mbit.value = user.mbit;
+    showTarget();
   });
-  quality.onchange = async () => {
+  quality.onchange = mbit.onchange = async () => {
+    showTarget();
+    const data = { quality: quality.value };
+    if (quality.value === "custom") data.mbit = Number(mbit.value);
     const response = await fetch("/api/quality", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ quality: quality.value }),
+      body: JSON.stringify(data),
     });
-    toast(response.ok ? "Video quality saved" : "Could not save the quality");
+    toast(response.ok ? "Video quality saved" : await response.text());
   };
   colour.onchange = async () => {
     const response = await fetch("/api/colour", {

@@ -144,7 +144,8 @@ async def me(request):
     return web.json_response({"email": email, "first": user["first"],
                               "last": user["last"], "admin": user["admin"],
                               "colour": request.app["users"].colour(email),
-                              "quality": request.app["users"].quality(email)})
+                              "quality": request.app["users"].quality(email),
+                              "mbit": request.app["users"].mbit(email)})
 
 
 async def setup_needed(request):
@@ -199,7 +200,8 @@ async def set_colour(request):
 async def set_quality(request):
     data = await body(request)
     try:
-        request.app["users"].set_quality(current_email(request), str(data.get("quality", "")))
+        request.app["users"].set_quality(current_email(request), str(data.get("quality", "")),
+                                         data.get("mbit"))
     except ValueError as error:
         raise web.HTTPBadRequest(text=str(error))
     return web.json_response({})

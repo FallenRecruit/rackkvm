@@ -10,20 +10,34 @@ import asyncio
 CONFIG, KEY, DELTA = 0, 1, 2  # first byte of each message to the browser
 
 
-def command(ffmpeg, device, qp):
+def constant_quality(qp):
+    return ["-rc_mode", "CQP", "-qp", str(qp)]
+
+
+def target_rate(mbit):
+    """Aim for this much network while the picture is moving."""
+    kbit = round(mbit * 1000)
+    # A small buffer, so a big change cannot queue up and add delay.
+    return ["-rc_mode", "VBR", "-b:v", f"{kbit}k", "-maxrate", f"{kbit}k",
+            "-bufsize", f"{kbit // 4}k"]
+
+
+def command(ffmpeg, device, fps, rate):
     return [
         *ffmpeg, "-hide_banner", "-loglevel", "error",
         "-init_hw_device", f"vaapi=gpu:{device}", "-filter_hw_device", "gpu",
         "-hwaccel", "vaapi", "-hwaccel_device", "gpu", "-hwaccel_output_format", "vaapi",
         "-fflags", "nobuffer", "-flags", "low_delay", "-probesize", "32",
-        "-analyzeduration", "0", "-use_wallclock_as_timestamps", "1",
+        "-analyzeduration", "0",
+        # The capture rate, which the encoder needs to share out a target.
+        "-r", str(fps),
         "-f", "mpjpeg", "-i", "pipe:0", "-an",
         # Frames the GPU could not decode are uploaded; the capture chip's 4:2:2
         # is converted to the 4:2:0 that H.264 players expect.
         "-vf", "format=nv12|vaapi,hwupload,scale_vaapi=format=nv12",
         "-fps_mode", "passthrough", "-c:v", "h264_vaapi",
         "-bf", "0", "-g", "60", "-async_depth", "1",  # nothing held back
-        "-rc_mode", "CQP", "-qp", str(qp),
+        *rate,
         "-f", "flv", "-flush_packets", "1", "pipe:1",
     ]
 

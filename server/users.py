@@ -57,10 +57,18 @@ def clean_colour(value):
 # H.264 quality, as the encoder's quantiser: a lower number keeps more detail.
 QUALITIES = {"low": 32, "medium": 28, "high": 24, "best": 19}
 QUALITY = "high"
+MBIT, MBIT_LIMITS = 10, (1, 100)  # the "custom" quality's network target
+
+
+def clean_mbit(value):
+    low, high = MBIT_LIMITS
+    if type(value) not in (int, float) or not low <= value <= high:
+        raise ValueError(f"Choose a target from {low} to {high} Mbit/s")
+    return value
 
 
 def clean_quality(value):
-    if value not in QUALITIES:
+    if value != "custom" and value not in QUALITIES:
         raise ValueError("Choose a quality")
     return value
 
@@ -83,6 +91,7 @@ def check_users(users):
                 "admin": user["admin"] is True, "password": stored, "computers": list(computers),
                 "colour": clean_colour(user.get("colour", POINTER)),
                 "quality": clean_quality(user.get("quality", QUALITY)),
+                "mbit": clean_mbit(user.get("mbit", MBIT)),
             }
         except (AttributeError, KeyError, TypeError, ValueError):
             raise bad
@@ -178,8 +187,14 @@ class Users:
     def quality(self, email):
         return self.all.get(email, {}).get("quality", QUALITY)
 
-    def set_quality(self, email, quality):
-        self.all[email]["quality"] = clean_quality(quality)
+    def mbit(self, email):
+        return self.all.get(email, {}).get("mbit", MBIT)
+
+    def set_quality(self, email, quality, mbit=None):
+        quality = clean_quality(quality)
+        if mbit is not None:
+            self.all[email]["mbit"] = clean_mbit(mbit)
+        self.all[email]["quality"] = quality
         save_private(self.path, self.all)
 
     def new_token(self, email, seconds):

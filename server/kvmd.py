@@ -204,7 +204,10 @@ async def h264_stream(request):
         return ws
     app["sockets"][ws] = target.id
     tasks, encoder = [], None
-    qp = QUALITIES[app["users"].quality(accounts.current_email(request))]
+    email = accounts.current_email(request)
+    quality = app["users"].quality(email)
+    rate = (h264.target_rate(app["users"].mbit(email)) if quality == "custom"
+            else h264.constant_quality(QUALITIES[quality]))
 
     async def feed(upstream):  # capture -> ffmpeg
         async for chunk in upstream.content.iter_any():
@@ -227,7 +230,7 @@ async def h264_stream(request):
 
     try:
         encoder = await asyncio.create_subprocess_exec(
-            *h264.command(app["ffmpeg"], app["gpu"], qp),
+            *h264.command(app["ffmpeg"], app["gpu"], target.video.fps, rate),
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE)
         timeout = aiohttp.ClientTimeout(total=None, sock_read=30)
         async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
