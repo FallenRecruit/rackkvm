@@ -23,9 +23,14 @@ install -m 755 "$src/os/multikvm-update" "$src/os/multikvm-power" /usr/local/sbi
 install -m 644 "$src"/os/multikvm.service "$src"/os/multikvm-update.service \
     "$src"/os/multikvm-update.path "$src"/os/multikvm-power.service \
     "$src"/os/multikvm-power.path /etc/systemd/system/
-# Which commit is installed, for the web page and the updater.
-git -c safe.directory="$src" -C "$src" log -1 --format='%H %cs' > /opt/multikvm/version 2>/dev/null ||
-    echo "local-copy" > /opt/multikvm/version
+# Which commit is installed, for the web page and the updater. The number of
+# commits is the version number, so it goes up with every change.
+repo() { git -c safe.directory="$src" -C "$src" "$@" 2>/dev/null; }
+if head=$(repo log -1 --format='%H %cs'); then
+    echo "$head $(repo rev-list --count HEAD)"
+else
+    echo "local-copy"
+fi > /opt/multikvm/version
 
 install -d -m 750 -g multikvm /etc/multikvm
 [ -f /etc/multikvm/config.toml ] ||

@@ -12,6 +12,7 @@ BAUD = 115200
 class Link:
     def __init__(self, port):
         self.port = port
+        self.bytes = 0  # sent and received, for the settings page
         self._serial = None
         self._lock = threading.Lock()
         self._status = None
@@ -27,6 +28,7 @@ class Link:
                 return False
             try:
                 self._serial.write(frame)
+                self.bytes += len(frame)
                 return True
             except (OSError, serial.SerialException):
                 self._drop()
@@ -83,7 +85,9 @@ class Link:
                 self.send(p.encode(p.MSG_HEARTBEAT))
                 last_beat = time.monotonic()
             try:
-                buf += port.read(port.in_waiting or 1)
+                data = port.read(port.in_waiting or 1)
+                self.bytes += len(data)
+                buf += data
             except (OSError, TypeError, serial.SerialException):
                 with self._lock:
                     self._drop()

@@ -132,6 +132,56 @@ $("update-start").onclick = async () => {
   else updateStatus();
 };
 
+// ------------------------------------------------------------------- Status
+
+let previous;
+
+function list(id, lines, empty) {
+  $(id).replaceChildren(...(lines.length ? lines : [empty]).map((text) => {
+    const item = document.createElement("li");
+    item.textContent = text;
+    return item;
+  }));
+}
+
+function rate(bytesPerSecond) {
+  const bits = bytesPerSecond * 8;
+  if (bits >= 1e6) return `${(bits / 1e6).toFixed(1)} Mbit/s`;
+  return `${(bits / 1e3).toFixed(1)} kbit/s`;
+}
+
+const duration = (s) => s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min`
+  : `${Math.floor(s / 3600)} h ${Math.floor(s / 60) % 60} min`;
+
+async function status() {
+  let now;
+  try {
+    const response = await request("/api/status");
+    if (!response.ok) return;
+    now = await response.json();
+  } catch {
+    return;  // restarting; try again next time
+  }
+  // A rate needs two readings of the same counter.
+  const speed = (group, key, item, field) => {
+    const old = previous?.[group].find((o) => o[key] === item[key]);
+    return old ? rate(Math.max(0, item[field] - old[field]) / (now.time - previous.time)) : "…";
+  };
+  list("viewers", now.viewers.map((v) =>
+    `${v.address} (${v.browser}), viewing ${v.computer} for ${duration(v.seconds)}`),
+    "Nobody is viewing a computer.");
+  list("network", now.network.map((n) =>
+    `${n.name}: ${speed("network", "name", n, "rx")} in, ${speed("network", "name", n, "tx")} out`),
+    "No network port found.");
+  list("usb", now.usb.map((u) =>
+    `${u.name}: video ${speed("usb", "id", u, "video")}, serial ${speed("usb", "id", u, "serial")}`),
+    "No computers added.");
+  previous = now;
+}
+
+status();
+setInterval(status, 2000);
+
 // ----------------------------------------------------------------- KVM box
 
 const POWER = {

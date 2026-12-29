@@ -58,6 +58,7 @@ class Target:
                        "fps": config.get("fps", 60)}
         self.link = Link(config["serial"])
         self.video = Video(config, run_dir, binary)
+        self.video_bytes, self.meter = 0, None
 
     def same_hardware(self, config):
         return all(self.config[key] == config[key]
@@ -279,16 +280,17 @@ async def get_update(request):
     repo = read_settings(paths["conf"]).get("REPO", "").strip(" \"'")
     status = read_settings(paths["status"])
     try:
-        commit, _, date = paths["version"].read_text().strip().partition(" ")
-    except OSError:
-        commit, date = "unknown", ""
+        commit, date, number = (paths["version"].read_text().split() + ["", ""])[:3]
+    except (OSError, ValueError):
+        commit, date, number = "unknown", "", ""
     if paths["request"].exists():
         status = {"state": "running", "message": "Waiting to start"}
     return web.json_response({
         # Never show a user name or token that is part of the address.
         "repo": repo.split("@")[-1] if "://" in repo else repo,
         # "local-copy" means it was installed from files rather than from Git.
-        "version": f"{commit[:7]} {date}".strip() if date else commit,
+        "version": f"1.{number} ({commit[:7]}, {date})" if number
+                   else f"{commit[:7]} {date}".strip() if date else commit,
         "state": status.get("state", ""),
         "message": status.get("message", ""),
         "time": status.get("time", ""),
@@ -330,6 +332,7 @@ async def stream(request):
     except (OSError, RuntimeError) as error:
         log.error("%s video: %s", target.id, error)
         raise web.HTTPServiceUnavailable(text=str(error))
+    response = None
     try:
         timeout = aiohttp.ClientTimeout(total=None, sock_read=30)
         async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
@@ -341,11 +344,18 @@ async def stream(request):
                 })
                 await response.prepare(request)
                 async for chunk in upstream.content.iter_any():
+                    # Every viewer gets the same video, so count one copy only.
+                    if target.meter is None:
+                        target.meter = response
+                    if target.meter is response:
+                        target.video_bytes += len(chunk)
                     await response.write(chunk)
         return response
     except (aiohttp.ClientError, ConnectionResetError, asyncio.TimeoutError):
         raise web.HTTPBadGateway()
     finally:
+        if target.meter is response:
+            target.meter = None
         target.video.release()
 
 
@@ -375,6 +385,48 @@ def input_frame(message):
     raise ValueError(f"unknown message {kind!r}")
 
 
+def describe_browser(agent):
+    """A rough "Firefox on Linux" from the User-Agent; order matters in both lists."""
+    def first(choices, fallback):
+        return next((name for mark, name in choices if mark in agent), fallback)
+    browser = first((("Edg", "Edge"), ("Firefox", "Firefox"), ("Chrome", "Chrome"),
+                     ("CriOS", "Chrome"), ("Safari", "Safari")), "Unknown browser")
+    system = first((("Android", "Android"), ("iPhone", "iPhone"), ("iPad", "iPad"),
+                    ("Windows", "Windows"), ("Mac OS", "macOS"), ("Linux", "Linux")), "")
+    return f"{browser} on {system}" if system else browser
+
+
+def network_counters(sys_dir):
+    """Bytes through each real network port since boot; virtual ones are skipped."""
+    result = []
+    for folder in sorted(Path(sys_dir, "class", "net").glob("*")):
+        if not (folder / "device").exists():
+            continue
+        try:
+            result.append({"name": folder.name, **{
+                key: int((folder / "statistics" / f"{key}_bytes").read_text())
+                for key in ("rx", "tx")}})
+        except (OSError, ValueError):
+            pass
+    return result
+
+
+async def get_status(request):
+    """Running totals; the page turns the differences into rates."""
+    app, now = request.app, time.monotonic()
+    names = {t.id: t.name for t in app["targets"].values()}
+    return web.json_response({
+        "time": now,
+        "viewers": [{"address": v["address"], "browser": v["browser"],
+                     "computer": names.get(v["computer"], v["computer"]),
+                     "seconds": int(now - v["since"])}
+                    for v in app["viewers"].values()],
+        "network": network_counters(app["sys_dir"]),
+        "usb": [{"id": t.id, "name": t.name, "video": t.video_bytes, "serial": t.link.bytes}
+                for t in app["targets"].values()],
+    })
+
+
 async def websocket(request):
     target = get_target(request)
     if not same_origin(request):
@@ -382,6 +434,10 @@ async def websocket(request):
     ws = web.WebSocketResponse(heartbeat=5, max_msg_size=1024)
     await ws.prepare(request)
     request.app["sockets"][ws] = target.id
+    request.app["viewers"][ws] = {
+        "address": request.remote, "computer": target.id, "since": time.monotonic(),
+        "browser": describe_browser(request.headers.get("User-Agent", "")),
+    }
     held, last_heard = False, time.monotonic()
 
     async def watch():
@@ -419,6 +475,7 @@ async def websocket(request):
         watcher.cancel()
         target.link.send(p.encode(p.MSG_RELEASE_ALL))
         request.app["sockets"].pop(ws, None)
+        request.app["viewers"].pop(ws, None)
     return ws
 
 
@@ -451,6 +508,7 @@ def make_app(config, password):
     }
     app["power_request"] = Path(config.get("state_dir", "/var/lib/multikvm")) / "power-request"
     app["sockets"] = {}
+    app["viewers"] = {}
     app["settings_lock"] = asyncio.Lock()
     app["login_lock"] = asyncio.Lock()
     app["run_dir"], app["binary"] = run_dir, binary
@@ -473,6 +531,7 @@ def make_app(config, password):
     app.router.add_get("/api/{id}/snapshot", snapshot)
     app.router.add_get("/api/macros", get_macros)
     app.router.add_put("/api/macros", put_macros)
+    app.router.add_get("/api/status", get_status)
     app.router.add_get("/api/update", get_update)
     app.router.add_post("/api/update", start_update)
     app.router.add_post("/api/power", power)
