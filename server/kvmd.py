@@ -229,10 +229,17 @@ async def h264_stream(request):
         if target.meter is ws:
             target.video_bytes += size
 
+    keep = h264.Unchanged(still) if still > 1 else None
+
+    async def encode(frame):
+        encoder.stdin.write(b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: %d\r\n\r\n"
+                            % len(frame) + frame + b"\r\n")
+        await encoder.stdin.drain()
+
     async def feed(upstream):  # capture -> ffmpeg
-        if fps < target.video.fps or still > 1:
-            await h264.limit_rate(upstream.content, encoder.stdin, fps, count,
-                                  h264.Unchanged(still) if still > 1 else None)
+        if fps < target.video.fps or keep:
+            await h264.relay(upstream.content, encode, count,
+                             fps if fps < target.video.fps else None, keep)
             return
         async for chunk in upstream.content.iter_any():
             count(len(chunk))
@@ -270,6 +277,8 @@ async def h264_stream(request):
             await encoder.wait()
         if target.meter is ws:
             target.meter = None
+        if keep:
+            log.info("%s %s", target.id, keep.summary())
         app["sockets"].pop(ws, None)
         target.video.release()
         await ws.close()
@@ -520,25 +529,34 @@ async def stream(request):
                 await response.prepare(request)
                 if keep:
                     await response.write(between[2:])
-                source = h264.jpegs(upstream.content) if keep else upstream.content.iter_any()
-                async for chunk in source:
-                    if not can_use(request, target.id):  # signed out or access removed
-                        break
-                    # Every viewer gets the same video, so count one copy only.
+
+                def count(size):  # every viewer gets the same video, so count one copy only
                     if target.meter is None:
                         target.meter = response
                     if target.meter is response:
-                        target.video_bytes += len(chunk)
-                    if not keep:
+                        target.video_bytes += size
+
+                async def show(frame):
+                    if not can_use(request, target.id):  # signed out or access removed
+                        return False
+                    await response.write(frame + between)
+
+                if keep:
+                    await h264.relay(upstream.content, show, count, keep=keep)
+                else:
+                    async for chunk in upstream.content.iter_any():
+                        if not can_use(request, target.id):
+                            break
+                        count(len(chunk))
                         await response.write(chunk)
-                    elif keep(chunk):
-                        await response.write(chunk + between)
         return response
     except (aiohttp.ClientError, ConnectionResetError, asyncio.TimeoutError):
         raise web.HTTPBadGateway()
     finally:
         if target.meter is response:
             target.meter = None
+        if keep:
+            log.info("%s %s", target.id, keep.summary())
         target.video.release()
 
 

@@ -171,9 +171,12 @@ picture starts.
 cannot go above the capture rate set for the computer.
 
 **Still screen** sends fewer pictures while nothing changes: one every 5, 10 or 30 seconds instead
-of about one a second. It applies to MJPEG and H.264. A change is sent straight away. "Nothing
-changes" means the capture device produces exactly the same picture; if yours adds noise to a still
-screen, this has no effect.
+of about one a second. It applies to MJPEG and H.264. A change is sent straight away. Small
+differences, such as the noise a capture device adds to a still screen, are ignored, so a change too
+faint to see in an eighth-size copy waits for the next refresh. Each time such a video stops, the box
+logs how much it held back and how much noise it saw:
+
+    journalctl -u multikvm | grep "still screen"
 
 The custom target is from 1 to 100 Mbit/s for each viewer. It is what the encoder aims for while the
 screen is moving; a still screen uses much less. Some processors, including the N150's low-power

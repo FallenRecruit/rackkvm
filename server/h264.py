@@ -6,7 +6,13 @@ FLV is used between ffmpeg and us because every frame in it starts with its
 length, so a frame can be sent on as soon as it is complete.
 """
 import asyncio
+import io
 import time
+
+try:
+    from PIL import Image, ImageChops
+except ImportError:
+    Image = None
 
 CONFIG, KEY, DELTA = 0, 1, 2  # first byte of each message to the browser
 
@@ -60,42 +66,81 @@ async def jpegs(reader):
         pass
 
 
+# How far one point of the shrunken picture (an 8x8 block of the screen, averaged)
+# may move, out of 255, and still count as capture noise. A blinking text cursor
+# moves it by dozens.
+NOISE = 8
+
+
+def shrink(frame):
+    """An eighth-size copy, which averages most noise away and is cheap to decode."""
+    picture = Image.open(io.BytesIO(frame))
+    picture.draft("RGB", (picture.width // 8, picture.height // 8))
+    return picture.convert("RGB")
+
+
+def difference(a, b):
+    if a.size != b.size:
+        return 255
+    return max(high for _, high in ImageChops.difference(a, b).getextrema())
+
+
 class Unchanged:
     """Says which frames to send, holding back repeats of a still screen."""
 
     def __init__(self, seconds, clock=time.monotonic):
         self.seconds, self.clock = seconds, clock
-        self.last, self.sent, self.repeats = None, 0, 0
+        self.last, self.picture, self.sent, self.repeats = None, None, 0, 0
+        self.frames, self.passed, self.noise = 0, 0, 0
 
     def __call__(self, frame):
-        self.repeats = self.repeats + 1 if frame == self.last else 0
+        # Compared with the last frame that changed, so a slow fade still adds up.
+        same, picture = frame == self.last, None
+        if not same and Image:
+            try:
+                picture = shrink(frame)
+                if self.picture is not None:
+                    moved = difference(picture, self.picture)
+                    same = moved <= NOISE
+                    if same:
+                        self.noise = max(self.noise, moved)
+            except (OSError, ValueError):
+                pass  # a damaged frame: send it as before
+        self.frames += 1
+        self.repeats = self.repeats + 1 if same else 0
+        if not same:
+            self.last, self.picture = frame, picture
         # Two repeats go through, in case a decoder is holding the change back.
         if self.repeats > 2 and self.clock() - self.sent < self.seconds:
             return False
-        self.last, self.sent = frame, self.clock()
+        self.sent = self.clock()
+        self.passed += 1
         return True
 
+    def summary(self):
+        return (f"still screen: sent {self.passed} of {self.frames} frames, "
+                f"noise up to {self.noise} (allowed {NOISE})")
 
-async def limit_rate(reader, writer, fps, count, keep=None):
-    """Copy uStreamer's MJPEG to ffmpeg at no more than fps frames a second.
 
-    Always the newest frame, and the last one before a still screen is never
-    lost. count() is told the size of every frame read, sent on or not, and
-    keep(frame) may turn one down.
+async def relay(reader, send, count, fps=None, keep=None):
+    """Pass on the newest of uStreamer's pictures, at most fps a second.
+
+    The last one before a still screen is never lost. count() is told the size of
+    every frame read, keep(frame) may turn one down, and send(frame) returns
+    False to stop.
     """
-    latest, arrived = None, asyncio.Event()
+    latest, arrived, ended = None, asyncio.Event(), False
 
     async def read():
-        nonlocal latest
+        nonlocal latest, ended
         try:
             async for latest in jpegs(reader):
                 count(len(latest))
                 arrived.set()
         finally:
-            latest_done.set()
+            ended = True
             arrived.set()
 
-    latest_done = asyncio.Event()
     reading = asyncio.create_task(read())
     clock, due = asyncio.get_running_loop().time, 0
     try:
@@ -104,12 +149,13 @@ async def limit_rate(reader, writer, fps, count, keep=None):
             await asyncio.sleep(max(0, due - clock()))
             arrived.clear()
             frame, latest = latest, None
-            if frame is not None and (keep is None or keep(frame)):
-                writer.write(b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: %d\r\n\r\n"
-                             % len(frame) + frame + b"\r\n")
-                await writer.drain()
-                due = max(due + 1 / fps, clock())
-            if latest_done.is_set() and latest is None:
+            # Decoding off the event loop, so it never holds up the mouse.
+            if frame is not None and (keep is None or await asyncio.to_thread(keep, frame)):
+                if await send(frame) is False:
+                    return
+                if fps:
+                    due = max(due + 1 / fps, clock())
+            if ended and latest is None:
                 return
     finally:
         reading.cancel()

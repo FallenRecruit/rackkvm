@@ -10,7 +10,7 @@ src=$(cd "$(dirname "$0")/.." && pwd)
 
 apt-get update
 apt-get install -y --no-install-recommends \
-    ustreamer python3 python3-aiohttp python3-serial openssl v4l-utils git ca-certificates openssh-client
+    ustreamer python3 python3-aiohttp python3-serial python3-pil openssl v4l-utils git ca-certificates openssh-client
 
 # H.264 with Intel Quick Sync. Optional: without it the page stays on MJPEG.
 # The non-free driver can encode on more processors, if that component is enabled.
