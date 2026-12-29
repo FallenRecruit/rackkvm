@@ -77,6 +77,7 @@ def clean_quality(value):
 CHOICES = {
     "menu": ("scroll", "dropdown"),  # how phones show the settings categories
     "button": ("settings", "icon"),  # top right of the main page
+    "fps": ("source", "30", "20", "15", "10"),  # H.264 frames a second, at most
 }
 
 

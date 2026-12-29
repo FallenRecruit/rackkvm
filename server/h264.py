@@ -42,6 +42,56 @@ def command(ffmpeg, device, fps, rate):
     ]
 
 
+async def limit_rate(reader, writer, fps, count):
+    """Copy uStreamer's MJPEG to ffmpeg at no more than fps frames a second.
+
+    Always the newest frame, and the last one before a still screen is never
+    lost. count() is told the size of every frame read, sent on or not.
+    """
+    latest, arrived = None, asyncio.Event()
+
+    async def read():
+        nonlocal latest
+        try:
+            while True:
+                size = None
+                while (line := await reader.readline()) != b"\r\n":
+                    if not line:
+                        return
+                    name, _, value = line.partition(b":")
+                    if name.lower() == b"content-length":
+                        size = int(value)
+                if size is None:
+                    continue  # the blank line after a frame
+                latest = await reader.readexactly(size)
+                count(size)
+                arrived.set()
+        except asyncio.IncompleteReadError:
+            pass
+        finally:
+            latest_done.set()
+            arrived.set()
+
+    latest_done = asyncio.Event()
+    reading = asyncio.create_task(read())
+    clock, due = asyncio.get_running_loop().time, 0
+    try:
+        while True:
+            await arrived.wait()
+            await asyncio.sleep(max(0, due - clock()))
+            arrived.clear()
+            frame, latest = latest, None
+            if frame is not None:
+                writer.write(b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: %d\r\n\r\n"
+                             % len(frame) + frame + b"\r\n")
+                await writer.drain()
+                due = max(due + 1 / fps, clock())
+            if latest_done.is_set() and latest is None:
+                return
+    finally:
+        reading.cancel()
+
+
 async def frames(reader):
     """Read ffmpeg's FLV output as messages for the browser, until it ends."""
     try:

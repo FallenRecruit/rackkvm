@@ -166,6 +166,9 @@ VPN. Each H.264 viewer runs its own encoder.
 **Best**, or **Custom network target**. It is saved with your account and used the next time the
 picture starts.
 
+**Frame rate** limits the H.264 picture to 30, 20, 15 or 10 a second, which saves network. It
+cannot go above the capture rate set for the computer.
+
 The custom target is from 1 to 100 Mbit/s for each viewer. It is what the encoder aims for while the
 screen is moving; a still screen uses much less. Some processors, including the N150's low-power
 encoder, need Intel's HuC firmware for this mode (Debian's `firmware-intel-graphics`). If H.264 only fails with

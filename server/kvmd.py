@@ -219,13 +219,21 @@ async def h264_stream(request):
     quality = app["users"].quality(email)
     rate = (h264.target_rate(app["users"].mbit(email)) if quality == "custom"
             else h264.constant_quality(QUALITIES[quality]))
+    limit = app["users"].choice(email, "fps")
+    fps = target.video.fps if limit == "source" else min(int(limit), target.video.fps)
+
+    def count(size):  # one viewer's copy of what the capture device sent
+        if target.meter is None:
+            target.meter = ws
+        if target.meter is ws:
+            target.video_bytes += size
 
     async def feed(upstream):  # capture -> ffmpeg
+        if fps < target.video.fps:
+            await h264.limit_rate(upstream.content, encoder.stdin, fps, count)
+            return
         async for chunk in upstream.content.iter_any():
-            if target.meter is None:
-                target.meter = ws
-            if target.meter is ws:
-                target.video_bytes += len(chunk)
+            count(len(chunk))
             encoder.stdin.write(chunk)
             await encoder.stdin.drain()
 
@@ -241,7 +249,7 @@ async def h264_stream(request):
 
     try:
         encoder = await asyncio.create_subprocess_exec(
-            *h264.command(app["ffmpeg"], app["gpu"], target.video.fps, rate),
+            *h264.command(app["ffmpeg"], app["gpu"], fps, rate),
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE)
         timeout = aiohttp.ClientTimeout(total=None, sock_read=30)
         async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:

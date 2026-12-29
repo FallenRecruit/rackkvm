@@ -40,13 +40,20 @@
 
   <section data-section="video">
   <div class="title"><div><h1>Video</h1><p>Your own picture settings. Other users keep theirs.</p></div></div>
-  <div class="card split"><div><h2>H.264 quality</h2><p class="hint">Higher quality uses more network. It applies when H.264 is ticked on the main page, not to MJPEG.</p></div>
+  <div class="card split"><div><h2>H.264 picture</h2><p class="hint">Higher quality and frame rate use more network. These apply when H.264 is ticked on the main page, not to MJPEG.</p></div>
   <div class="facts"><label>Quality <select id="quality">
     <option value="low">Low (least network)</option>
     <option value="medium">Medium</option>
     <option value="high">High (default)</option>
     <option value="best">Best (most network)</option>
     <option value="custom">Custom network target</option>
+  </select></label>
+  <label>Frame rate <select id="fps">
+    <option value="source">Same as the capture</option>
+    <option value="30">30 a second</option>
+    <option value="20">20 a second</option>
+    <option value="15">15 a second</option>
+    <option value="10">10 a second</option>
   </select></label>
   <label id="mbit-field" hidden>Target in Mbit/s, for each viewer <input type="number" id="mbit" min="1" max="100" step="0.5"></label></div></div>
   </section>
