@@ -1,6 +1,6 @@
 # /etc/multikvm/config.toml
 host = "0.0.0.0"
-port = 8443
+port = 443
 cert = "/etc/multikvm/cert.pem"
 key = "/etc/multikvm/key.pem"
 

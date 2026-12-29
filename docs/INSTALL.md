@@ -181,7 +181,8 @@ Start it, or restart after any change:
 systemctl restart multikvm
 ```
 
-Open `https://<box-ip>:8443`, accept the certificate warning and log in.
+Open `https://<box-ip>`, accept the certificate warning and log in. Include `https://`: nothing
+listens on plain port 80.
 
 ### Other settings
 
@@ -190,7 +191,7 @@ These go above the first `[[target]]` block.
 | Setting | Default | Meaning |
 |---|---|---|
 | `host` | `127.0.0.1` | Address to listen on. The example config uses `0.0.0.0` (the whole network). |
-| `port` | `8443` | Web port |
+| `port` | `443` | Web port. Installs made before 443 became the default keep 8443 until you change it here. |
 | `cert`, `key` | none | HTTPS certificate and key. Required for any `host` other than `127.0.0.1`. |
 | `state_dir` | `/var/lib/multikvm` | Where macros are saved |
 
@@ -286,7 +287,7 @@ journalctl -u multikvm -e
 |---|---|
 | `useradd: not found` | You used `su` without the dash. Use an up-to-date `install.sh`, or run `su -`. |
 | Box gets the wrong IP address | `ip -br addr` shows which network port and MAC are in use. Delete the old DHCP lease on the router and reboot. |
-| Page does not load | `systemctl status multikvm`. Use `https://`, port 8443. |
+| Page does not load | `systemctl status multikvm`. Use `https://`, and add the port if `config.toml` has one other than 443. |
 | "No reply from the Pico" | TXD and RXD crossed as in the table, ground connected, 5 V reaching the Pico, `serial` path correct. |
 | "USB not connected" | The Pico's USB cable to the target. A target that is off can show this too. |
 | No video | HDMI connected and target awake, `video` path ends in `-video-index0`, capture device on USB 3. `v4l2-ctl -d <video path> --list-formats-ext` should list MJPG at your resolution and frame rate. |

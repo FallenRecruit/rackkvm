@@ -370,7 +370,7 @@ def main():
         return make_app(config, password_file.read_text().strip())
 
     web.run_app(build(), host=config.get("host", "127.0.0.1"),
-                port=config.get("port", 8443), ssl_context=context, access_log=None)
+                port=config.get("port", 443), ssl_context=context, access_log=None)
 
 
 if __name__ == "__main__":

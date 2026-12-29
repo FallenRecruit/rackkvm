@@ -1,6 +1,6 @@
 # Usage
 
-Open `https://<box-ip>:8443` and log in. A login lasts 12 hours, or until the service restarts.
+Open `https://<box-ip>` and log in. A login lasts 12 hours, or until the service restarts.
 
 ## Choosing a target
 

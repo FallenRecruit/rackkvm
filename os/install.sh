@@ -58,5 +58,6 @@ if grep -q CHANGE-ME /etc/multikvm/config.toml; then
     echo "      sudo systemctl start multikvm"
 else
     systemctl restart multikvm
-    echo "Running: https://$(hostname -I | cut -d' ' -f1):8443"
+    port=$(sed -n 's/^port *= *\([0-9]*\).*/\1/p' /etc/multikvm/config.toml)
+    echo "Running: https://$(hostname -I | cut -d' ' -f1):${port:-443}"
 fi
