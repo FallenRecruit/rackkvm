@@ -20,7 +20,7 @@ const pasteDialog = $("paste-dialog"), pasteText = $("paste-text");
 $("paste").onclick = () => {
   if (!ready()) return;
   releaseAll();
-  $("paste-caps").hidden = !$("state").textContent.includes("CAPS");
+  $("paste-caps").hidden = $("locks").hidden || !$("locks").querySelector('[data-lock="caps"].on');
   pasteDialog.returnValue = "";
   pasteDialog.showModal();
   pasteText.focus();

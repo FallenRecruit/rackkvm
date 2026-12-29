@@ -20,7 +20,8 @@
   #toggles { display: flex; }
   #bottom { display: contents; }
   #state { order: 3; flex: 1 1 calc(100% - 6rem); min-height: 2.4rem; margin: 0; text-align: center; }
-  #locks { order: 3; height: auto; min-height: 2.4rem; }
+  .lamps { order: 3; flex: 1 1 40%; height: auto; min-height: 2.4rem; align-items: center; }
+  .lamps-row .lamps { justify-content: center; gap: .6rem; font-size: 11px; }
   #switches { display: none; order: 4; width: 100%; }
   header:has(#tools.open) #switches { display: flex; }
   #tools { display: none; order: 4; flex: none; width: 100%; margin: 0; }
@@ -38,6 +39,6 @@
 @media (orientation: landscape) and (max-height: 500px) {
   header { flex-wrap: nowrap; }
   header:has(#tools.open) { flex-wrap: wrap; }
-  #locks { order: 0; flex: none; }
+  .lamps { order: 0; flex: none; }
   #state { order: 0; flex: 0 1 auto; width: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 }

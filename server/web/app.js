@@ -125,7 +125,8 @@ function connect() {
     if (current !== id) return;
     leave();
     $("state").textContent = "Disconnected, retrying…";
-    $("locks").hidden = true;
+    $("state").hidden = false;
+    $("lights").hidden = $("locks").hidden = true;
     dropped = true;
     setTimeout(() => { if (current === id) connect(); }, 1000);
   };
@@ -230,17 +231,26 @@ for (const panel of [$("control"), $("requests")]) {
 setControls();
 
 function showStatus(s) {
-  $("locks").hidden = !s.online;
+  $("state").hidden = s.online;  // words only when there are no lights to show
+  $("lights").hidden = $("locks").hidden = !s.online;
   for (const light of $("locks").children) {
     const on = !!s[light.dataset.lock];
     light.classList.toggle("on", on);
     light.setAttribute("aria-label", `${light.title} ${on ? "on" : "off"}`);
   }
   if (!s.online) { $("state").textContent = "No reply from the Pico"; return; }
-  $("state").textContent = [
-    `Power ${s.power}`, `HDD ${s.hdd ? "●" : "○"}`,
-    s.usb ? (s.suspended ? "USB suspended" : "USB connected") : "USB not connected",
-  ].filter(Boolean).join(" · ");
+  const usb = s.usb ? (s.suspended ? "suspended" : "connected") : "not connected";
+  const lights = {
+    power: [s.power === "on" ? "on" : s.power === "blink" ? "warn" : "", `Power ${s.power}`],
+    hdd: [s.hdd ? "on" : "", `HDD ${s.hdd ? "active" : "idle"}`],
+    usb: [s.usb ? (s.suspended ? "warn" : "on") : "", `USB ${usb}`],
+  };
+  for (const light of $("lights").children) {
+    const [look, words] = lights[light.dataset.light];
+    light.className = look;
+    light.title = words;
+    light.setAttribute("aria-label", words);
+  }
 }
 
 async function refresh() {
@@ -255,9 +265,13 @@ async function refresh() {
     socket?.close();
     leave();
     stopPicture();
-    $("state").textContent = "Choose a target";
+    $("state").textContent = "Choose a target"; $("state").hidden = false; $("lights").hidden = $("locks").hidden = true;
   }
-  if (!list.length) $("state").textContent = "No computers are available to you.";
+  if (!list.length) {
+    $("state").textContent = "No computers are available to you.";
+    $("state").hidden = false;
+    $("lights").hidden = $("locks").hidden = true;
+  }
   for (const t of list) {
     let button = document.querySelector(`nav [data-id="${CSS.escape(t.id)}"]`);
     if (!button) {

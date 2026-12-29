@@ -16,9 +16,11 @@ The buttons at the top are your computers. The dot shows the power light:
 | Amber | Blinking, usually asleep |
 | Grey | Off, or the Pico is not replying |
 
-Click one to see its screen and control it. A small box beside the status shows that computer's
-Num, Caps and Scroll Lock lights. The status on the lower toolbar line then shows the power light, disk
-activity and the USB connection.
+Click one to see its screen and control it. Two small boxes on the lower toolbar line then show that
+computer's lights: power, disk activity and the USB connection in one, and Num, Caps and Scroll Lock
+in the other. Green is on, and amber is a blinking power light or a suspended USB connection. Hover a
+light to read its state. Under **My account**, **Status lights** sets whether the lights in each box
+are stacked or side by side.
 
 Video only runs while someone is watching. See **Sharing a computer** for what happens when two
 people open the same one.

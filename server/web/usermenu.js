@@ -1,6 +1,6 @@
 "use strict";
 
-// The optional user icon in place of the Settings button.
+// The main page's personal preferences, and the optional user icon menu.
 (() => {
   const menu = document.getElementById("user-menu");
   const button = document.getElementById("user-button");
@@ -27,6 +27,7 @@
     const response = await fetch("/api/me");
     if (!response.ok) return;
     const user = await response.json();
+    document.body.classList.toggle("lamps-row", user.lamps === "row");
     const icon = user.button === "icon";
     menu.hidden = !icon;
     document.getElementById("settings-button").hidden = icon;

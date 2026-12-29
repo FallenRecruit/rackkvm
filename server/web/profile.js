@@ -25,6 +25,8 @@
     if (await save("menu", style.value)) menuStyle(style.value);
   };
   topButton.onchange = () => save("button", topButton.value);
+  const lamps = document.getElementById("lamps");
+  lamps.onchange = () => save("lamps", lamps.value);
   const fps = document.getElementById("fps");
   fps.onchange = () => save("fps", fps.value);
   const still = document.getElementById("still");
@@ -33,6 +35,7 @@
   fetch("/api/me").then((r) => r.json()).then((user) => {
     style.value = user.menu;
     topButton.value = user.button;
+    lamps.value = user.lamps;
     fps.value = user.fps;
     still.value = user.still;
     colour.value = user.colour;
