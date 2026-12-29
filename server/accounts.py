@@ -142,7 +142,8 @@ async def me(request):
     user = request.app["users"].get(email)
     return web.json_response({"email": email, "first": user["first"],
                               "last": user["last"], "admin": user["admin"],
-                              "colour": request.app["users"].colour(email)})
+                              "colour": request.app["users"].colour(email),
+                              "quality": request.app["users"].quality(email)})
 
 
 async def setup_needed(request):
@@ -189,6 +190,15 @@ async def set_colour(request):
     data = await body(request)
     try:
         request.app["users"].set_colour(current_email(request), data.get("colour", ""))
+    except ValueError as error:
+        raise web.HTTPBadRequest(text=str(error))
+    return web.json_response({})
+
+
+async def set_quality(request):
+    data = await body(request)
+    try:
+        request.app["users"].set_quality(current_email(request), str(data.get("quality", "")))
     except ValueError as error:
         raise web.HTTPBadRequest(text=str(error))
     return web.json_response({})
@@ -353,6 +363,7 @@ def add_routes(router):
     router.add_get("/api/me", me)
     router.add_post("/api/password", change_password)
     router.add_put("/api/colour", set_colour)
+    router.add_put("/api/quality", set_quality)
     router.add_get("/api/setup", setup_needed)
     router.add_post("/api/setup", setup)
     router.add_post("/api/forgot", forgot)

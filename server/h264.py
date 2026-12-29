@@ -10,7 +10,7 @@ import asyncio
 CONFIG, KEY, DELTA = 0, 1, 2  # first byte of each message to the browser
 
 
-def command(ffmpeg, device):
+def command(ffmpeg, device, qp):
     return [
         *ffmpeg, "-hide_banner", "-loglevel", "error",
         "-init_hw_device", f"vaapi=gpu:{device}", "-filter_hw_device", "gpu",
@@ -23,7 +23,7 @@ def command(ffmpeg, device):
         "-vf", "format=nv12|vaapi,hwupload,scale_vaapi=format=nv12",
         "-fps_mode", "passthrough", "-c:v", "h264_vaapi",
         "-bf", "0", "-g", "60", "-async_depth", "1",  # nothing held back
-        "-rc_mode", "CQP", "-qp", "24",
+        "-rc_mode", "CQP", "-qp", str(qp),
         "-f", "flv", "-flush_packets", "1", "pipe:1",
     ]
 

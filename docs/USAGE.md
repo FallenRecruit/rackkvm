@@ -106,7 +106,7 @@ and see every category under **Settings**.
 **First time:** the login page asks for the install password, then creates the first administrator.
 The install password is not used after that.
 
-The sidebar on those pages lists the categories: **My account**, **Status**, **Computers**,
+The sidebar on those pages lists the categories: **My account**, **Video**, **Status**, **Computers**,
 **Users**, **Email**, **Updates and power**, and **Backup and reset**. **Light / dark** switches the
 colours; each browser remembers its choice.
 
@@ -148,6 +148,9 @@ over 100 Mbit/s for a moving 1080p60 screen. Tick **H.264** on the toolbar to ha
 Quick Sync encode it instead, which uses a small fraction of that, at the cost of a little delay.
 Each browser remembers its own choice, so you can use MJPEG at your desk and H.264 over Wi-Fi or a
 VPN. Each H.264 viewer runs its own encoder.
+
+**Settings**, **Video** sets your H.264 quality: **Low**, **Medium**, **High** (the default) or
+**Best**. It is saved with your account and used the next time the picture starts.
 
 H.264 needs Chrome, Edge or another browser with WebCodecs. If it cannot start, the page goes back
 to MJPEG and says so.

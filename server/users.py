@@ -54,6 +54,17 @@ def clean_colour(value):
     return colour
 
 
+# H.264 quality, as the encoder's quantiser: a lower number keeps more detail.
+QUALITIES = {"low": 32, "medium": 28, "high": 24, "best": 19}
+QUALITY = "high"
+
+
+def clean_quality(value):
+    if value not in QUALITIES:
+        raise ValueError("Choose a quality")
+    return value
+
+
 def check_users(users):
     """Validate the accounts in a backup file. Raises ValueError."""
     bad = ValueError("The backup's user accounts are damaged")
@@ -71,6 +82,7 @@ def check_users(users):
                 "first": clean_name(user["first"]), "last": clean_name(user["last"]),
                 "admin": user["admin"] is True, "password": stored, "computers": list(computers),
                 "colour": clean_colour(user.get("colour", POINTER)),
+                "quality": clean_quality(user.get("quality", QUALITY)),
             }
         except (AttributeError, KeyError, TypeError, ValueError):
             raise bad
@@ -161,6 +173,13 @@ class Users:
 
     def set_colour(self, email, colour):
         self.all[email]["colour"] = clean_colour(colour)
+        save_private(self.path, self.all)
+
+    def quality(self, email):
+        return self.all.get(email, {}).get("quality", QUALITY)
+
+    def set_quality(self, email, quality):
+        self.all[email]["quality"] = clean_quality(quality)
         save_private(self.path, self.all)
 
     def new_token(self, email, seconds):

@@ -5,7 +5,19 @@
   const say = (text) => { document.getElementById("message").textContent = text; };
 
   const colour = document.getElementById("colour");
-  fetch("/api/me").then((r) => r.json()).then((user) => { colour.value = user.colour; });
+  const quality = document.getElementById("quality");
+  fetch("/api/me").then((r) => r.json()).then((user) => {
+    colour.value = user.colour;
+    quality.value = user.quality;
+  });
+  quality.onchange = async () => {
+    const response = await fetch("/api/quality", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ quality: quality.value }),
+    });
+    toast(response.ok ? "Video quality saved" : "Could not save the quality");
+  };
   colour.onchange = async () => {
     const response = await fetch("/api/colour", {
       method: "PUT",

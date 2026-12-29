@@ -28,7 +28,7 @@ import devices  # noqa: E402
 import kvmproto as p  # noqa: E402
 from accounts import admin_only, can_use, logged_in, require_login, same_origin  # noqa: E402
 from link import Link  # noqa: E402
-from users import Users, check_users, hash_password, load, save_private  # noqa: E402
+from users import QUALITIES, Users, check_users, hash_password, load, save_private  # noqa: E402
 from video import Video  # noqa: E402
 
 log = logging.getLogger("kvmd")
@@ -204,6 +204,7 @@ async def h264_stream(request):
         return ws
     app["sockets"][ws] = target.id
     tasks, encoder = [], None
+    qp = QUALITIES[app["users"].quality(accounts.current_email(request))]
 
     async def feed(upstream):  # capture -> ffmpeg
         async for chunk in upstream.content.iter_any():
@@ -226,7 +227,7 @@ async def h264_stream(request):
 
     try:
         encoder = await asyncio.create_subprocess_exec(
-            *h264.command(app["ffmpeg"], app["gpu"]),
+            *h264.command(app["ffmpeg"], app["gpu"], qp),
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE)
         timeout = aiohttp.ClientTimeout(total=None, sock_read=30)
         async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
