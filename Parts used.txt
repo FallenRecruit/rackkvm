@@ -1,3 +1,0 @@
-Macrosilicon MS2130 Based usb hdmi capture
-cp2102 Usb to uart converter
-raspberry pi pico to act as mouse and keyboard emulator
