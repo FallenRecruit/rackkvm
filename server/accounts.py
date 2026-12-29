@@ -19,6 +19,7 @@ INVITE_SECONDS = 72 * 3600
 RESET_SECONDS = 3600
 PUBLIC = {"/login", "/login.html", "/setup.html", "/forgot.html", "/reset.html",
           "/style.css", "/mobile.css", "/account.js", "/theme.js",
+          "/manifest.json", "/icon-192.png", "/icon-512.png",
           "/publicsans-latin.woff2", "/publicsans-latin-ext.woff2",
           "/exo2-latin.woff2", "/exo2-latin-ext.woff2", "/api/setup", "/api/forgot", "/api/reset"}
 ADMIN_PAGES = {"/settings.html", "/admin.html"}

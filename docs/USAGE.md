@@ -135,6 +135,19 @@ The setup page is only available while the box has no accounts.
 
 The mail password is stored on the box in a file only the service can read, not encrypted.
 
+## Install it as an app
+
+MultiKVM can have its own window, icon and Start menu or home screen entry.
+
+- **Chrome:** the install icon at the right of the address bar, or menu, **Cast, save and share**,
+  **Install page as app**.
+- **Edge:** menu, **Apps**, **Install this site as an app**.
+- **Brave:** the same as Chrome, though the menu wording may differ.
+- **Android:** menu, **Add to Home screen**. **iPhone and iPad:** Share, **Add to Home Screen**.
+
+The browser only offers a full install when it trusts the box's certificate. With the self-signed
+one it may only make a shortcut. It still needs the box to be reachable: nothing works offline.
+
 ## My account
 
 **Settings** on the main page opens **My account**, where every user changes their password (their
