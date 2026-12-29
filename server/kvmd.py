@@ -21,11 +21,12 @@ HERE = Path(__file__).resolve().parent
 sys.path.append(str(HERE.parent / "tools"))
 
 import accounts  # noqa: E402
+import mailer  # noqa: E402
 import devices  # noqa: E402
 import kvmproto as p  # noqa: E402
 from accounts import admin_only, can_use, logged_in, require_login, same_origin  # noqa: E402
 from link import Link  # noqa: E402
-from users import Users, hash_password  # noqa: E402
+from users import Users, check_users, hash_password, load, save_private  # noqa: E402
 from video import Video  # noqa: E402
 
 log = logging.getLogger("kvmd")
@@ -193,17 +194,24 @@ async def get_macros(request):
     return web.json_response(macros)
 
 
+def check_macros(submitted):
+    try:
+        macros = [{"name": str(m["name"]).strip(), "steps": str(m["steps"])} for m in submitted]
+    except (KeyError, TypeError, ValueError):
+        raise ValueError("The macros are damaged")
+    if len(macros) > 100 or any(not 0 < len(m["name"]) <= 40 or len(m["steps"]) > 4000
+                                for m in macros):
+        raise ValueError("There are too many macros, or one is too long")
+    return macros
+
+
 async def put_macros(request):
     """Replace the whole list; it is short and shared by every browser."""
     if not same_origin(request):
         raise web.HTTPForbidden()
     try:
-        macros = [{"name": str(m["name"]).strip(), "steps": str(m["steps"])}
-                  for m in await request.json()]
-    except (KeyError, TypeError, ValueError):
-        raise web.HTTPBadRequest()
-    if len(macros) > 100 or any(not 0 < len(m["name"]) <= 40 or len(m["steps"]) > 4000
-                                for m in macros):
+        macros = check_macros(await request.json())
+    except ValueError:
         raise web.HTTPBadRequest()
     path = request.app["macro_file"]
     temporary = path.with_suffix(".tmp")
@@ -272,6 +280,94 @@ async def power(request):
         raise web.HTTPConflict(text="An update is running. Try again when it has finished.")
     log.info("%s requested by %s", action, request.remote)
     request.app["power_request"].write_text(action, encoding="ascii")
+    return web.json_response({})
+
+
+# ------------------------------------------------- Backup, restore and reset
+
+BACKUP_VERSION = 1
+
+
+@admin_only
+async def backup(request):
+    data = await accounts.body(request)
+    await accounts.confirm_password(request, data.get("password", ""))
+    app = request.app
+    log.info("backup downloaded by %s", accounts.current_email(request))
+    return web.json_response({
+        "multikvm_backup": BACKUP_VERSION,
+        "targets": [t.config for t in app["targets"].values()],
+        "macros": load(app["macro_file"]) or [],
+        "users": {email: {k: v for k, v in user.items() if k != "token"}
+                  for email, user in app["users"].all.items()},
+        "mail": load(app["mail_file"]),
+    })
+
+
+def check_backup(app, data):
+    """Check the whole file before any of it is used. Raises ValueError."""
+    if not isinstance(data, dict) or data.get("multikvm_backup") != BACKUP_VERSION:
+        raise ValueError("That is not a MultiKVM backup file")
+    users = check_users(data.get("users"))
+    macros = check_macros(data.get("macros"))
+    mail = data.get("mail")
+    if mail:
+        mail = mailer.check_settings(mail, {})
+    # A box may not have every device plugged in, so also accept any USB port path.
+    found = found_devices(app)
+    allowed = {}
+    for kind, folder in (("video", "v4l"), ("serial", "serial")):
+        prefix = os.path.join(app["dev_dir"], folder, "by-path", "")
+        allowed[kind] = {d["path"] for d in found[kind]}
+        for target in data.get("targets") or []:
+            path = str(target.get(kind, "")) if isinstance(target, dict) else ""
+            if path.startswith(prefix) and os.path.basename(path) == path[len(prefix):]:
+                allowed[kind].add(path)
+    return users, macros, mail, check_targets(data.get("targets"), allowed)
+
+
+def sign_everyone_out(app):
+    app["sessions"].clear()
+    app["reset_sent"].clear()
+
+
+@admin_only
+async def restore(request):
+    data = await accounts.body(request)
+    await accounts.confirm_password(request, data.get("password", ""))
+    app, email = request.app, accounts.current_email(request)
+    async with app["settings_lock"]:
+        try:
+            users, macros, mail, targets = check_backup(app, data.get("backup"))
+        except ValueError as error:
+            raise web.HTTPBadRequest(text=str(error))
+        sign_everyone_out(app)
+        app["users"].replace(users)
+        save_private(app["macro_file"], macros)
+        if mail:
+            save_private(app["mail_file"], mail)
+        else:
+            app["mail_file"].unlink(missing_ok=True)
+        save_private(app["targets_file"], targets)
+        await apply_targets(app, targets)
+    log.info("backup restored by %s", email)
+    return web.json_response({})
+
+
+@admin_only
+async def factory_reset(request):
+    """Back to a fresh install. The install password and certificate are kept."""
+    data = await accounts.body(request)
+    await accounts.confirm_password(request, data.get("password", ""))
+    app, email = request.app, accounts.current_email(request)
+    async with app["settings_lock"]:
+        sign_everyone_out(app)
+        app["users"].all = {}
+        for path in (app["users"].path, app["mail_file"], app["macro_file"],
+                     app["targets_file"]):
+            path.unlink(missing_ok=True)
+        await apply_targets(app, app["config_targets"])
+    log.warning("factory reset by %s", email)
     return web.json_response({})
 
 
@@ -481,6 +577,9 @@ def make_app(config, password):
         configs = json.loads(app["targets_file"].read_text(encoding="utf-8"))
     except FileNotFoundError:
         configs = config.get("target", [])
+    # config.toml may leave these out; applying a list needs them.
+    app["config_targets"] = [{"name": t["id"], "resolution": "1920x1080", "fps": 60, **t}
+                             for t in config.get("target", [])]
     app["targets"] = {t["id"]: Target(t, run_dir, binary) for t in configs}
     app.router.add_get("/", index)
     accounts.add_routes(app.router)
@@ -496,6 +595,9 @@ def make_app(config, password):
     app.router.add_get("/api/update", get_update)
     app.router.add_post("/api/update", start_update)
     app.router.add_post("/api/power", power)
+    app.router.add_post("/api/backup", backup)
+    app.router.add_post("/api/restore", restore)
+    app.router.add_post("/api/factory-reset", factory_reset)
     app.router.add_static("/", HERE / "web")
     app.on_shutdown.append(on_shutdown)
     app.on_cleanup.append(on_cleanup)

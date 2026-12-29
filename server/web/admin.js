@@ -132,5 +132,49 @@ $("test").onclick = async () => {
   $("mail-message").textContent = error ?? `Sent to ${to}.`;
 };
 
+// -------------------------------------------------------- Backup and reset
+
+const maintenance = $("backup");
+
+// The password field must be filled in for each of the three actions.
+async function confirmed(url, extra = {}) {
+  if (!maintenance.reportValidity()) return null;
+  $("backup-message").textContent = "Working…";
+  return request(url, "backup-message", "POST",
+                 { password: maintenance.elements.password.value, ...extra });
+}
+
+maintenance.onsubmit = async (e) => {
+  e.preventDefault();
+  const response = await confirmed("/api/backup");
+  if (!response) return;
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await response.blob());
+  link.download = `multikvm-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  link.click();
+  URL.revokeObjectURL(link.href);
+  $("backup-message").textContent = "Backup downloaded.";
+};
+
+$("restore").onclick = async () => {
+  const file = maintenance.elements.file.files[0];
+  if (!file) { $("backup-message").textContent = "Choose a backup file first."; return; }
+  let backup;
+  try {
+    backup = JSON.parse(await file.text());
+  } catch {
+    $("backup-message").textContent = "That is not a MultiKVM backup file.";
+    return;
+  }
+  if (!confirm("Replace all computers, macros, users and email settings with this backup? "
+               + "Everyone will be signed out.")) return;
+  if (await confirmed("/api/restore", { backup })) location.href = "/login.html";
+};
+
+$("factory-reset").onclick = async () => {
+  if (!confirm("Erase all computers, macros, users and email settings? This cannot be undone.")) return;
+  if (await confirmed("/api/factory-reset")) location.href = "/login.html";
+};
+
 loadUsers();
 loadMail();

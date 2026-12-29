@@ -44,6 +44,30 @@ def clean_password(value):
     return str(value)
 
 
+def check_users(users):
+    """Validate the accounts in a backup file. Raises ValueError."""
+    bad = ValueError("The backup's user accounts are damaged")
+    if not isinstance(users, dict):
+        raise bad
+    result = {}
+    for email, user in users.items():
+        try:
+            stored, computers = user["password"], user.get("computers", [])
+            if stored is not None and not re.fullmatch(r"[0-9a-f]{32}:[0-9a-f]{128}", stored):
+                raise bad
+            if not all(isinstance(c, str) for c in computers):
+                raise bad
+            result[clean_email(email)] = {
+                "first": clean_name(user["first"]), "last": clean_name(user["last"]),
+                "admin": user["admin"] is True, "password": stored, "computers": list(computers),
+            }
+        except (AttributeError, KeyError, TypeError):
+            raise bad
+    if not any(u["admin"] and u["password"] for u in result.values()):
+        raise ValueError("The backup has no administrator who can log in")
+    return result
+
+
 def save_private(path, data):
     temporary = path.with_suffix(".tmp")
     temporary.write_text(json.dumps(data, indent=2), encoding="utf-8")
@@ -64,6 +88,10 @@ class Users:
     def __init__(self, path):
         self.path = path
         self.all = load(path)
+
+    def replace(self, users):
+        self.all = users
+        save_private(self.path, self.all)
 
     def get(self, email):
         return self.all.get(email)

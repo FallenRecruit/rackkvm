@@ -58,6 +58,9 @@ def admin_only(handler):
 @web.middleware
 async def require_login(request, handler):
     page = request.path == "/" or request.path.endswith(".html")
+    # Setup is for an empty box only; once there is an account the page is gone.
+    if request.path == "/setup.html" and request.app["users"].all:
+        raise web.HTTPFound("/login.html")
     if request.path not in PUBLIC:
         if not logged_in(request):
             if page:
@@ -100,6 +103,14 @@ async def body(request):
 
 
 # ------------------------------------------------------------------ Signing in
+
+async def confirm_password(request, password):
+    """Ask again before anything that exposes or destroys the whole box's data."""
+    async with request.app["login_lock"]:
+        if not request.app["users"].verify(current_email(request), str(password)):
+            await asyncio.sleep(1)
+            raise web.HTTPForbidden(text="That is not your password")
+
 
 async def login(request):
     if not same_origin(request):

@@ -60,6 +60,22 @@
     </div>
   </form>
   </section>
+
+  <section>
+  <h2>Backup and reset</h2>
+  <p class="hint">A backup holds computers, macros, users and email settings. It includes the mail
+    password and scrambled user passwords, so keep the file private.</p>
+  <form id="backup" class="card form-grid">
+    <label>Your password (needed for all three) <input name="password" type="password" autocomplete="current-password" required></label>
+    <label>Backup file to restore <input name="file" type="file" accept=".json,application/json"></label>
+    <div class="actions">
+      <button class="primary">Download backup</button>
+      <button type="button" id="restore">Restore</button>
+      <button type="button" id="factory-reset" class="danger">Factory reset</button>
+      <span id="backup-message" role="status"></span>
+    </div>
+  </form>
+  </section>
 </main>
 <script src="/admin.js"></script>
 </body>

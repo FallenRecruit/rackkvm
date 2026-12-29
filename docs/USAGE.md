@@ -119,6 +119,16 @@ The install password is not used after that.
   hostname, tick **Allow a certificate issued for another hostname**. The certificate must still be
   trusted and in date, so a self-signed one is rejected either way.
 
+- **Backup and reset:** each needs your password.
+  - **Download backup** saves computers, macros, users and email settings. The file includes the
+    mail password, so keep it private.
+  - **Restore** replaces all of those with a backup file and signs everyone out. Log in with an
+    account from the backup.
+  - **Factory reset** erases all of those. The next visit shows the setup page, which asks for the
+    install password again. The certificate, `config.toml` and update settings are kept.
+
+The setup page is only available while the box has no accounts.
+
 The mail password is stored on the box in a file only the service can read, not encrypted.
 
 ## Settings
