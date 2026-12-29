@@ -16,11 +16,11 @@ The buttons at the top are your computers. The dot shows the power light:
 | Amber | Blinking, usually asleep |
 | Grey | Off, or the Pico is not replying |
 
-Click one to see its screen and control it. The status line then shows the power light, disk
+Click one to see its screen and control it. The status on the lower toolbar line then shows the power light, disk
 activity, the USB connection and whether Caps Lock is on at the target.
 
-Video only runs while someone is watching. If two people open the same target, both can
-control it at once.
+Video only runs while someone is watching. See **Sharing a computer** for what happens when two
+people open the same one.
 
 ## Keyboard
 
@@ -101,7 +101,7 @@ Macros are stored unencrypted on the box. Do not put passwords in them.
 
 There are two kinds of user. **Users** can view and control only the computers ticked for them,
 including their power buttons, and use the shared macros. **Administrators** can use every computer
-and also get **Settings** and **Admin**.
+and see every category under **Settings**.
 
 **First time:** the login page asks for the install password, then creates the first administrator.
 The install password is not used after that.
@@ -137,8 +137,8 @@ The mail password is stored on the box in a file only the service can read, not 
 
 ## My account
 
-**My account** on the main page is where every user changes their password (their current one is
-needed) and switches between light and dark. Changing the password signs that user out everywhere
+**Settings** on the main page opens **My account**, where every user changes their password (their
+current one is needed). Light / dark and Sign out are in the sidebar. Changing the password signs that user out everywhere
 else and cancels any unused reset link.
 
 ## Sharing a computer
@@ -157,7 +157,7 @@ KVM box. It does not include the delay of capturing and showing the video.
 
 ## Settings
 
-**Settings** (under **Menu** on a phone) covers the following.
+For administrators, **Settings** (under **Menu** on a phone) also covers the following.
 
 **Status:** who is viewing which computer, how busy the network ports are, and an estimate of
 the USB traffic from each computer's capture device and serial adapter.
