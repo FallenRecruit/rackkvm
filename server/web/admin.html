@@ -69,6 +69,23 @@
   </form>
   </div>
   </section>
+
+  <section data-section="certificate">
+  <div class="title"><div><h1>Certificate</h1><p>What browsers use to check they have reached this box over HTTPS.</p></div></div>
+  <div class="card split"><div><h2>In use now</h2></div><div class="facts"><ul id="cert-now"></ul></div></div>
+  <div class="card split"><div><h2>Replace it</h2><p class="hint">PEM files, with no passphrase on the key. Put any intermediate certificates in the certificate file, after your own. It takes effect at once.</p></div>
+  <form id="certificate" class="form-grid">
+    <label>Certificate file <input name="cert" type="file" accept=".pem,.crt,.cer" required></label>
+    <label>Private key file <input name="key" type="file" accept=".pem,.key" required></label>
+    <label>Your password <input name="password" type="password" autocomplete="current-password" required></label>
+    <div class="actions">
+      <button class="primary">Use this certificate</button>
+      <button type="button" id="cert-default" hidden>Go back to the installer's</button>
+      <span id="cert-message" role="status"></span>
+    </div>
+  </form>
+  </div>
+  </section>
 </main>
 
 <dialog id="add-dialog">

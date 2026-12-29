@@ -207,3 +207,53 @@ $("factory-reset").onclick = async () => {
 
 loadUsers();
 loadMail();
+
+// --------------------------------------------------------------- Certificate
+
+(() => {
+  const form = document.getElementById("certificate");
+  const say = (text) => { document.getElementById("cert-message").textContent = text; };
+  const back = document.getElementById("cert-default");
+
+  function show(info) {
+    const date = new Date(info.expires * 1000).toLocaleDateString();
+    document.getElementById("cert-now").replaceChildren(...[
+      info.uploaded ? "Uploaded here" : "Made by the installer",
+      `For: ${info.names.join(", ")}`,
+      `Issued by: ${info.issuer || "unknown"}`,
+      `Expires: ${date}`,
+    ].map((text) => Object.assign(document.createElement("li"), { textContent: text })));
+    back.hidden = !info.uploaded;
+  }
+
+  async function change(data) {
+    say("Working…");
+    const response = await fetch("/api/certificate", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: form.elements.password.value, ...data }),
+    });
+    if (!response.ok) { say(await response.text()); return; }
+    show(await response.json());
+    form.reset();
+    say("");
+    toast("Certificate changed. Reload the page to use it.");
+  }
+
+  fetch("/api/certificate").then(async (r) => {
+    if (r.ok) show(await r.json());
+    else say(await r.text());
+  });
+
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const [cert, key] = [form.elements.cert.files[0], form.elements.key.files[0]];
+    if (cert.size > 100000 || key.size > 100000) { say("Those files are too large."); return; }
+    change({ cert: await cert.text(), key: await key.text() });
+  };
+
+  back.onclick = () => {
+    if (!form.elements.password.value) { say("Enter your password first."); return; }
+    if (confirm("Go back to the installer's certificate?")) change({ default: true });
+  };
+})();

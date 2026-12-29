@@ -8,7 +8,6 @@ import logging
 import os
 import re
 import secrets
-import ssl
 import sys
 import time
 import tomllib
@@ -22,6 +21,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.append(str(HERE.parent / "tools"))
 
 import h264  # noqa: E402
+from certificate import Certificate  # noqa: E402
 import accounts  # noqa: E402
 import mailer  # noqa: E402
 import devices  # noqa: E402
@@ -253,6 +253,37 @@ async def h264_stream(request):
         target.video.release()
         await ws.close()
     return ws
+
+
+def certificate_or_404(app):
+    if app["certificate"] is None:
+        raise web.HTTPNotFound(text="This server is not using HTTPS")
+    return app["certificate"]
+
+
+@admin_only
+async def get_certificate(request):
+    return web.json_response(certificate_or_404(request.app).describe())
+
+
+@admin_only
+async def put_certificate(request):
+    """Replace the certificate with an uploaded one, or go back to the installer's."""
+    data = await accounts.body(request)
+    certificate = certificate_or_404(request.app)
+    await accounts.confirm_password(request, data.get("password", ""))
+    try:
+        if data.get("default") is True:
+            certificate.use_default()
+        else:
+            certificate.upload(str(data.get("cert", "")), str(data.get("key", "")))
+    except ValueError as error:
+        raise web.HTTPBadRequest(text=str(error))
+    except OSError as error:
+        log.error("certificate: %s", error)
+        raise web.HTTPInternalServerError(text="Could not save it; see the service log")
+    log.info("certificate changed by %s", accounts.current_email(request))
+    return web.json_response(certificate.describe())
 
 
 async def get_macros(request):
@@ -714,6 +745,7 @@ def make_app(config, password):
         "request": Path(config.get("state_dir", "/var/lib/multikvm")) / "update-request",
         "version": Path(config.get("version_file", HERE / "version")),
     }
+    app["certificate"] = None  # main() sets it when serving HTTPS
     app["power_request"] = Path(config.get("state_dir", "/var/lib/multikvm")) / "power-request"
     app["sockets"] = {}
     app["viewers"], app["control"] = {}, {}
@@ -749,6 +781,8 @@ def make_app(config, password):
     app.router.add_get("/api/{id}/ws", websocket)
     app.router.add_get("/api/{id}/snapshot", snapshot)
     app.router.add_get("/api/macros", get_macros)
+    app.router.add_get("/api/certificate", get_certificate)
+    app.router.add_put("/api/certificate", put_certificate)
     app.router.add_put("/api/macros", put_macros)
     app.router.add_get("/api/status", get_status)
     app.router.add_get("/api/update", get_update)
@@ -781,18 +815,21 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     with open(args.config, "rb") as f:
         config = tomllib.load(f)
-    context = None
+    certificate = None
     if config.get("cert"):
-        context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
-        context.load_cert_chain(config["cert"], config["key"])
+        state = Path(config.get("state_dir", "/var/lib/multikvm"))
+        certificate = Certificate(config["cert"], config["key"], state / "tls.pem")
     elif config.get("host", "127.0.0.1") != "127.0.0.1":
         sys.exit("Refusing to listen on the network without HTTPS: set cert and key.")
 
     async def build():
-        return make_app(config, password_file.read_text().strip())
+        app = make_app(config, password_file.read_text().strip())
+        app["certificate"] = certificate
+        return app
 
     web.run_app(build(), host=config.get("host", "127.0.0.1"),
-                port=config.get("port", 443), ssl_context=context, access_log=None)
+                port=config.get("port", 443), ssl_context=certificate and certificate.context,
+                access_log=None)
 
 
 if __name__ == "__main__":

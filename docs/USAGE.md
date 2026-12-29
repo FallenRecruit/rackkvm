@@ -107,7 +107,7 @@ and see every category under **Settings**.
 The install password is not used after that.
 
 The sidebar on those pages lists the categories: **My account**, **Video**, **Status**, **Computers**,
-**Users**, **Email**, **Updates and power**, and **Backup and reset**. **Light / dark** switches the
+**Users**, **Email**, **Certificate**, **Updates and power**, and **Backup and reset**. **Light / dark** switches the
 colours; each browser remembers its choice.
 
 **Users and email:**
@@ -173,6 +173,17 @@ a custom target, pick one of the four levels instead.
 
 H.264 needs Chrome, Edge or another browser with WebCodecs. If it cannot start, the page goes back
 to MJPEG and says so.
+
+## Certificate
+
+**Settings**, **Certificate** (administrators) shows the names, issuer and expiry date of the
+certificate in use, and takes a new one: a PEM certificate file (with any intermediate
+certificates after your own) and its PEM private key without a passphrase. It takes effect at once.
+The key is kept on the box in a file only the service can read, and is not part of backups.
+**Go back to the installer's** removes the uploaded one.
+
+If the new certificate stops you getting in, run `sudo rm /var/lib/multikvm/tls.pem` and
+`sudo systemctl restart multikvm` on the box.
 
 ## Sharing a computer
 
