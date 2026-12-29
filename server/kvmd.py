@@ -221,6 +221,7 @@ async def h264_stream(request):
             else h264.constant_quality(QUALITIES[quality]))
     limit = app["users"].choice(email, "fps")
     fps = target.video.fps if limit == "source" else min(int(limit), target.video.fps)
+    still = int(app["users"].choice(email, "still"))
 
     def count(size):  # one viewer's copy of what the capture device sent
         if target.meter is None:
@@ -229,8 +230,9 @@ async def h264_stream(request):
             target.video_bytes += size
 
     async def feed(upstream):  # capture -> ffmpeg
-        if fps < target.video.fps:
-            await h264.limit_rate(upstream.content, encoder.stdin, fps, count)
+        if fps < target.video.fps or still > 1:
+            await h264.limit_rate(upstream.content, encoder.stdin, fps, count,
+                                  h264.Unchanged(still) if still > 1 else None)
             return
         async for chunk in upstream.content.iter_any():
             count(len(chunk))
@@ -499,17 +501,27 @@ async def stream(request):
         log.error("%s video: %s", target.id, error)
         raise web.HTTPServiceUnavailable(text=str(error))
     response = None
+    still = int(request.app["users"].choice(accounts.current_email(request), "still"))
+    keep = h264.Unchanged(still) if still > 1 else None
+    # Sent after each picture, so Chrome does not show it one frame late.
+    between = b"\r\n--frame\r\nContent-Type: image/jpeg\r\n\r\n"
     try:
         timeout = aiohttp.ClientTimeout(total=None, sock_read=30)
         async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
             # advance_headers stops Chrome showing the stream one frame late.
-            async with session.get(f"{base}/stream?advance_headers=1") as upstream:
+            # To compare pictures they are needed whole, with their lengths.
+            url = f"{base}/stream" if keep else f"{base}/stream?advance_headers=1"
+            async with session.get(url) as upstream:
                 response = web.StreamResponse(status=upstream.status, headers={
-                    "Content-Type": upstream.headers.get("Content-Type", ""),
+                    "Content-Type": ("multipart/x-mixed-replace;boundary=frame" if keep
+                                     else upstream.headers.get("Content-Type", "")),
                     "Cache-Control": "no-store",
                 })
                 await response.prepare(request)
-                async for chunk in upstream.content.iter_any():
+                if keep:
+                    await response.write(between[2:])
+                source = h264.jpegs(upstream.content) if keep else upstream.content.iter_any()
+                async for chunk in source:
                     if not can_use(request, target.id):  # signed out or access removed
                         break
                     # Every viewer gets the same video, so count one copy only.
@@ -517,7 +529,10 @@ async def stream(request):
                         target.meter = response
                     if target.meter is response:
                         target.video_bytes += len(chunk)
-                    await response.write(chunk)
+                    if not keep:
+                        await response.write(chunk)
+                    elif keep(chunk):
+                        await response.write(chunk + between)
         return response
     except (aiohttp.ClientError, ConnectionResetError, asyncio.TimeoutError):
         raise web.HTTPBadGateway()

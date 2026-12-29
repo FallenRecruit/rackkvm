@@ -6,6 +6,7 @@ FLV is used between ffmpeg and us because every frame in it starts with its
 length, so a frame can be sent on as soon as it is complete.
 """
 import asyncio
+import time
 
 CONFIG, KEY, DELTA = 0, 1, 2  # first byte of each message to the browser
 
@@ -42,32 +43,54 @@ def command(ffmpeg, device, fps, rate):
     ]
 
 
-async def limit_rate(reader, writer, fps, count):
+async def jpegs(reader):
+    """The pictures in uStreamer's multipart stream (without advance_headers)."""
+    try:
+        while True:
+            size = None
+            while (line := await reader.readline()) != b"\r\n":
+                if not line:
+                    return
+                name, _, value = line.partition(b":")
+                if name.lower() == b"content-length":
+                    size = int(value)
+            if size is not None:  # else the blank line after a picture
+                yield await reader.readexactly(size)
+    except asyncio.IncompleteReadError:
+        pass
+
+
+class Unchanged:
+    """Says which frames to send, holding back repeats of a still screen."""
+
+    def __init__(self, seconds, clock=time.monotonic):
+        self.seconds, self.clock = seconds, clock
+        self.last, self.sent, self.repeats = None, 0, 0
+
+    def __call__(self, frame):
+        self.repeats = self.repeats + 1 if frame == self.last else 0
+        # Two repeats go through, in case a decoder is holding the change back.
+        if self.repeats > 2 and self.clock() - self.sent < self.seconds:
+            return False
+        self.last, self.sent = frame, self.clock()
+        return True
+
+
+async def limit_rate(reader, writer, fps, count, keep=None):
     """Copy uStreamer's MJPEG to ffmpeg at no more than fps frames a second.
 
     Always the newest frame, and the last one before a still screen is never
-    lost. count() is told the size of every frame read, sent on or not.
+    lost. count() is told the size of every frame read, sent on or not, and
+    keep(frame) may turn one down.
     """
     latest, arrived = None, asyncio.Event()
 
     async def read():
         nonlocal latest
         try:
-            while True:
-                size = None
-                while (line := await reader.readline()) != b"\r\n":
-                    if not line:
-                        return
-                    name, _, value = line.partition(b":")
-                    if name.lower() == b"content-length":
-                        size = int(value)
-                if size is None:
-                    continue  # the blank line after a frame
-                latest = await reader.readexactly(size)
-                count(size)
+            async for latest in jpegs(reader):
+                count(len(latest))
                 arrived.set()
-        except asyncio.IncompleteReadError:
-            pass
         finally:
             latest_done.set()
             arrived.set()
@@ -81,7 +104,7 @@ async def limit_rate(reader, writer, fps, count):
             await asyncio.sleep(max(0, due - clock()))
             arrived.clear()
             frame, latest = latest, None
-            if frame is not None:
+            if frame is not None and (keep is None or keep(frame)):
                 writer.write(b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: %d\r\n\r\n"
                              % len(frame) + frame + b"\r\n")
                 await writer.drain()

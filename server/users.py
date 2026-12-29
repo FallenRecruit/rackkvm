@@ -78,6 +78,7 @@ CHOICES = {
     "menu": ("scroll", "dropdown"),  # how phones show the settings categories
     "button": ("settings", "icon"),  # top right of the main page
     "fps": ("source", "30", "20", "15", "10"),  # H.264 frames a second, at most
+    "still": ("1", "5", "10", "30"),  # seconds between frames of an unchanged screen
 }
 
 

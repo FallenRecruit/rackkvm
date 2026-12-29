@@ -27,11 +27,14 @@
   topButton.onchange = () => save("button", topButton.value);
   const fps = document.getElementById("fps");
   fps.onchange = () => save("fps", fps.value);
+  const still = document.getElementById("still");
+  still.onchange = () => save("still", still.value);
 
   fetch("/api/me").then((r) => r.json()).then((user) => {
     style.value = user.menu;
     topButton.value = user.button;
     fps.value = user.fps;
+    still.value = user.still;
     colour.value = user.colour;
     quality.value = user.quality;
     mbit.value = user.mbit;

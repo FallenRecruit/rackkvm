@@ -227,7 +227,7 @@ async def set_preference(request):
     except ValueError as error:
         raise web.HTTPBadRequest(text=str(error))
     what = {"menu": "phone menu style", "button": "main page button",
-            "fps": "video frame rate"}[key]
+            "fps": "video frame rate", "still": "still screen video setting"}[key]
     audit(request, f"Changed their {what}")
     return web.json_response({})
 
