@@ -19,7 +19,8 @@
   nav button { flex: none; }
   #toggles { display: flex; }
   #bottom { display: contents; }
-  #state { order: 3; width: 100%; min-height: 2.4rem; margin: 0; text-align: center; }
+  #state { order: 3; flex: 1 1 calc(100% - 6rem); min-height: 2.4rem; margin: 0; text-align: center; }
+  #locks { order: 3; min-height: 2.4rem; }
   #switches { display: none; order: 4; width: 100%; }
   header:has(#tools.open) #switches { display: flex; }
   #tools { display: none; order: 4; flex: none; width: 100%; }
@@ -37,5 +38,6 @@
 @media (orientation: landscape) and (max-height: 500px) {
   header { flex-wrap: nowrap; }
   header:has(#tools.open) { flex-wrap: wrap; }
-  #state { order: 0; width: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  #locks { order: 0; flex: none; }
+  #state { order: 0; flex: 0 1 auto; width: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 }

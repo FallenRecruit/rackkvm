@@ -125,6 +125,7 @@ function connect() {
     if (current !== id) return;
     leave();
     $("state").textContent = "Disconnected, retrying…";
+    $("locks").hidden = true;
     dropped = true;
     setTimeout(() => { if (current === id) connect(); }, 1000);
   };
@@ -229,11 +230,16 @@ for (const panel of [$("control"), $("requests")]) {
 setControls();
 
 function showStatus(s) {
+  $("locks").hidden = !s.online;
+  for (const light of $("locks").children) {
+    const on = !!s[light.dataset.lock];
+    light.classList.toggle("on", on);
+    light.setAttribute("aria-label", `${light.title} ${on ? "on" : "off"}`);
+  }
   if (!s.online) { $("state").textContent = "No reply from the Pico"; return; }
   $("state").textContent = [
     `Power ${s.power}`, `HDD ${s.hdd ? "●" : "○"}`,
     s.usb ? (s.suspended ? "USB suspended" : "USB connected") : "USB not connected",
-    s.caps ? "CAPS" : "",
   ].filter(Boolean).join(" · ");
 }
 

@@ -45,7 +45,9 @@ class Link:
             "hdd": now - self._hdd_time < 0.3,
             "usb": bool(usb & 1),
             "suspended": bool(usb & 2),
+            "num": bool(keyboard & 1),
             "caps": bool(keyboard & 2),
+            "scroll": bool(keyboard & 4),
             "firmware": version,
         }
 

@@ -89,6 +89,12 @@ nav button.blink::before { background: var(--warn); }
 #user-button svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 #user-panel { position: absolute; right: 0; top: calc(100% + .4rem); z-index: 10; display: flex; flex-direction: column; gap: .35rem; min-width: 12rem; padding: .75rem; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
 #bottom { display: flex; align-items: flex-end; gap: .5rem .9rem; width: 100%; padding-top: .5rem; border-top: 1px solid var(--line); }
+#locks { display: flex; flex-direction: column; justify-content: center; min-height: 44px; padding: .2rem .7rem; background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius); font-size: 11px; font-weight: 600; line-height: 1.15; }
+#locks[hidden] { display: none; }
+#locks span { display: flex; align-items: center; gap: .35rem; color: var(--muted); }
+#locks span::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: var(--line); }
+#locks span.on { color: var(--text); }
+#locks span.on::before { background: var(--ok); }
 #tools { flex: 1; min-width: 0; gap: .5rem .9rem; }
 #tools .group + .group { padding-left: .9rem; border-left: 1px solid var(--line); }
 .check { display: inline-flex; align-items: center; gap: .45rem; font-size: 15px; color: var(--muted); padding: 0 .35rem; cursor: pointer; }
