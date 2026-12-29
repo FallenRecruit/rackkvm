@@ -6,6 +6,7 @@ const say = (text) => { message.textContent = text; };
 
 if (document.querySelector('form[action="/login"]')) {
   if (location.search === "?failed") say("Wrong email or password.");
+  if (location.search === "?saved") say("Password saved. You can log in now.");
   fetch("/api/setup").then((r) => r.json()).then((s) => {
     if (s.needed) location.replace("/setup.html");
   });
@@ -33,11 +34,8 @@ function handle(id, url, done, prepare = (data) => data) {
 handle("setup", "/api/setup", () => { location.href = "/"; });
 handle("forgot", "/api/forgot", () =>
   say("If that address has an account, a link is on its way."));
-handle("reset", "/api/reset", (form) => {
-  form.reset();
-  history.replaceState(null, "", location.pathname);
-  say("Saved. You can log in now.");
-}, ({ password, again }) => {
+// replace, so Back does not return to the used link.
+handle("reset", "/api/reset", () => location.replace("/login.html?saved"), ({ password, again }) => {
   if (password !== again) { say("The passwords do not match."); return null; }
   return { token: location.hash.slice(1), password };
 });
