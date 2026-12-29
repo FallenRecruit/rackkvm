@@ -185,6 +185,12 @@ The key is kept on the box in a file only the service can read, and is not part 
 If the new certificate stops you getting in, run `sudo rm /var/lib/multikvm/tls.pem` and
 `sudo systemctl restart multikvm` on the box.
 
+On a phone the categories are a row you scroll sideways. To have a drop-down list instead, change
+**Settings menu on phones** under **My account**. The choice is saved per user.
+
+**Main page button** under **My account** swaps the **Settings** button for a user icon. Its menu
+has Settings, Light / dark and Sign out, and on a phone it stays on the top line.
+
 ## Audit log
 
 **Settings**, **Audit log** (administrators) lists changes made on the settings pages: when, who,

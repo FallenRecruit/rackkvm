@@ -4,6 +4,8 @@
   body.settings { display: block; }
   aside { position: static; height: auto; gap: .75rem; border-right: 0; border-bottom: 1px solid var(--line); }
   .side-nav { flex-direction: row; overflow-x: auto; }
+  aside.dropdown .side-nav [data-link] { display: none; }
+  aside.dropdown .side-select { display: block; margin: 0 .5rem; }
   .account { flex-direction: row; flex-wrap: wrap; align-items: center; margin: 0 .5rem; }
   .settings main { padding: 1rem; }
   .split { grid-template-columns: minmax(0, 1fr); }
@@ -24,6 +26,8 @@
   #tools.open { display: flex; }
   #app { display: none; order: 5; width: 100%; }
   header:has(#tools.open) #app { display: flex; }
+  header.usermenu #app { display: flex; order: 0; width: auto; margin: 0; }
+  header.usermenu #user-button { width: 2.4rem; min-height: 2.4rem; }
 }
 
 @media (max-width: 460px) {

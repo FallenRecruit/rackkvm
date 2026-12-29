@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 from aiohttp import web
 
 import mailer
-from users import check_password, clean_email, load, save_private
+from users import CHOICES, check_password, clean_email, load, save_private
 
 log = logging.getLogger("kvmd")
 COOKIE = "multikvm"
@@ -150,7 +150,8 @@ async def me(request):
                               "last": user["last"], "admin": user["admin"],
                               "colour": request.app["users"].colour(email),
                               "quality": request.app["users"].quality(email),
-                              "mbit": request.app["users"].mbit(email)})
+                              "mbit": request.app["users"].mbit(email),
+                              **{key: request.app["users"].choice(email, key) for key in CHOICES}})
 
 
 async def setup_needed(request):
@@ -215,6 +216,18 @@ async def set_quality(request):
     if quality == "custom":
         quality = f"custom, {request.app['users'].mbit(current_email(request))} Mbit/s"
     audit(request, f"Changed their video quality to {quality}")
+    return web.json_response({})
+
+
+async def set_preference(request):
+    data = await body(request)
+    key, value = str(data.get("key", "")), data.get("value")
+    try:
+        request.app["users"].set_choice(current_email(request), key, value)
+    except ValueError as error:
+        raise web.HTTPBadRequest(text=str(error))
+    audit(request, "Changed their phone menu style" if key == "menu"
+          else "Changed their main page button")
     return web.json_response({})
 
 
@@ -391,6 +404,7 @@ def add_routes(router):
     router.add_get("/api/me", me)
     router.add_post("/api/password", change_password)
     router.add_put("/api/colour", set_colour)
+    router.add_put("/api/preference", set_preference)
     router.add_put("/api/quality", set_quality)
     router.add_get("/api/setup", setup_needed)
     router.add_post("/api/setup", setup)

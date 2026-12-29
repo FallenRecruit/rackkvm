@@ -84,6 +84,10 @@ nav button.blink::before { background: var(--warn); }
 #note { font-size: 15px; color: var(--warn); }
 #note:empty { display: none; }
 #app { margin-left: auto; }
+#user-menu { position: relative; }
+#user-button { padding: 0; width: 44px; border-radius: 99px; }
+#user-button svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+#user-panel { position: absolute; right: 0; top: calc(100% + .4rem); z-index: 10; display: flex; flex-direction: column; gap: .35rem; min-width: 12rem; padding: .75rem; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
 #bottom { display: flex; align-items: flex-end; gap: .5rem .9rem; width: 100%; padding-top: .5rem; border-top: 1px solid var(--line); }
 #tools { flex: 1; min-width: 0; gap: .5rem .9rem; }
 #tools .group + .group { padding-left: .9rem; border-left: 1px solid var(--line); }
@@ -100,6 +104,8 @@ main:focus { box-shadow: inset 0 0 0 2px var(--accent); }
 @keyframes flash { from { opacity: 1; scale: 1; } to { opacity: .25; scale: 1.35; } }
 #requests { position: absolute; left: .5rem; top: .5rem; z-index: 1; display: grid; gap: .5rem; }
 #requests div { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .6rem .75rem; background: var(--surface); border: 1px solid var(--accent); border-radius: 10px; }
+
+.side-select { display: none; }
 
 /* Narrower windows: the groups wrap, so keep them left aligned without dividers. */
 @media (max-width: 1100px) {

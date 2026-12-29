@@ -10,7 +10,25 @@
   const showTarget = () => {
     document.getElementById("mbit-field").hidden = quality.value !== "custom";
   };
+  const style = document.getElementById("menu-style");
+  const topButton = document.getElementById("top-button");
+  async function save(key, value) {
+    const response = await fetch("/api/preference", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key, value }),
+    });
+    toast(response.ok ? "Preference saved" : "Could not save the preference");
+    return response.ok;
+  }
+  style.onchange = async () => {
+    if (await save("menu", style.value)) menuStyle(style.value);
+  };
+  topButton.onchange = () => save("button", topButton.value);
+
   fetch("/api/me").then((r) => r.json()).then((user) => {
+    style.value = user.menu;
+    topButton.value = user.button;
     colour.value = user.colour;
     quality.value = user.quality;
     mbit.value = user.mbit;

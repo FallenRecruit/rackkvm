@@ -24,6 +24,7 @@
         `<a href="${page}#${id}" data-link="${id}"${page === "/profile.html" ? "" : " data-admin hidden"}>`
         + `${icon(path)}${label}</a>`).join("")}
     </div>
+    <select class="side-select" aria-label="Settings category"></select>
     <div class="account">
       <strong data-email></strong><span data-role></span>
       <button type="button" data-theme-toggle>Light / dark</button>
@@ -35,10 +36,24 @@
     return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
   }
 
+  // The same categories as a drop-down, for people who prefer that on a phone.
+  const select = aside.querySelector(".side-select");
+  let admin = false;
+  function fill(id) {
+    select.replaceChildren(...PAGES.filter(([page]) => admin || page === "/profile.html")
+      .map(([page, key, label]) => new Option(label, `${page}#${key}`)));
+    select.value = `${PAGES.find(([, key]) => key === id)[0]}#${id}`;
+  }
+  select.onchange = () => { location.href = select.value; };
+  window.menuStyle = (style) => aside.classList.toggle("dropdown", style === "dropdown");
+
   const sections = [...document.querySelectorAll("[data-section]")];
+  let open;
   function show() {
     const id = sections.some((s) => s.dataset.section === location.hash.slice(1))
       ? location.hash.slice(1) : sections[0].dataset.section;
+    open = id;
+    fill(id);
     for (const s of sections) s.hidden = s.dataset.section !== id;
     for (const a of aside.querySelectorAll("[data-link]")) {
       a.classList.toggle("here", a.dataset.link === id);
@@ -66,6 +81,9 @@
   get("/api/me").then((user) => {
     if (!user) return;
     for (const a of aside.querySelectorAll("[data-admin]")) a.hidden = !user.admin;
+    admin = user.admin;
+    fill(open);
+    menuStyle(user.menu);
     aside.querySelector("[data-email]").textContent = user.email;
     aside.querySelector("[data-role]").textContent = user.admin ? "Administrator" : "User";
   });

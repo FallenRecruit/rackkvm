@@ -21,7 +21,18 @@
     <button id="menu" aria-expanded="false">Menu</button>
   </div>
   <div id="app">
-    <a class="button" href="/profile.html">Settings</a>
+    <a class="button" id="settings-button" href="/profile.html">Settings</a>
+    <div id="user-menu" hidden>
+      <button type="button" id="user-button" aria-label="Your account" aria-expanded="false" aria-controls="user-panel">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg>
+      </button>
+      <div id="user-panel" hidden>
+        <strong id="user-name"></strong>
+        <a class="button" href="/profile.html">Settings</a>
+        <button type="button" data-theme-toggle>Light / dark</button>
+        <button type="button" id="signout">Sign out</button>
+      </div>
+    </div>
   </div>
   <div id="bottom">
   <div id="tools">
@@ -119,5 +130,6 @@
 <script src="/typing.js"></script>
 <script src="/mobile.js"></script>
 <script src="/actions.js"></script>
+<script src="/usermenu.js"></script>
 </body>
 </html>

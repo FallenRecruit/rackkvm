@@ -73,6 +73,19 @@ def clean_quality(value):
     return value
 
 
+# Either-or preferences; the first of each is the default.
+CHOICES = {
+    "menu": ("scroll", "dropdown"),  # how phones show the settings categories
+    "button": ("settings", "icon"),  # top right of the main page
+}
+
+
+def clean_choice(key, value):
+    if key not in CHOICES or value not in CHOICES[key]:
+        raise ValueError("That is not one of the choices")
+    return value
+
+
 def check_users(users):
     """Validate the accounts in a backup file. Raises ValueError."""
     bad = ValueError("The backup's user accounts are damaged")
@@ -92,6 +105,8 @@ def check_users(users):
                 "colour": clean_colour(user.get("colour", POINTER)),
                 "quality": clean_quality(user.get("quality", QUALITY)),
                 "mbit": clean_mbit(user.get("mbit", MBIT)),
+                **{key: clean_choice(key, user.get(key, values[0]))
+                   for key, values in CHOICES.items()},
             }
         except (AttributeError, KeyError, TypeError, ValueError):
             raise bad
@@ -195,6 +210,13 @@ class Users:
         if mbit is not None:
             self.all[email]["mbit"] = clean_mbit(mbit)
         self.all[email]["quality"] = quality
+        save_private(self.path, self.all)
+
+    def choice(self, email, key):
+        return self.all.get(email, {}).get(key, CHOICES[key][0])
+
+    def set_choice(self, email, key, value):
+        self.all[email][key] = clean_choice(key, value)
         save_private(self.path, self.all)
 
     def new_token(self, email, seconds):

@@ -15,7 +15,7 @@
 <aside></aside>
 <main>
   <section data-section="account">
-  <div class="title"><div><h1>My account</h1><p>Your password and your pointer colour.</p></div></div>
+  <div class="title"><div><h1>My account</h1><p>Your password and how things look to you.</p></div></div>
   <div class="card split"><div><h2>Change password</h2><p class="hint">Changing it signs you out everywhere else.</p></div>
   <form class="facts" id="password">
     <label>Current password <input type="password" name="current" autocomplete="current-password" required></label>
@@ -26,6 +26,16 @@
   </form></div>
   <div class="card split"><div><h2>Pointer colour</h2><p class="hint">The ring others see when you click to point something out.</p></div>
   <div class="facts"><label>Colour <input type="color" id="colour"></label></div></div>
+  <div class="card split"><div><h2>Settings menu on phones</h2><p class="hint">How the categories on these pages are shown on a narrow screen.</p></div>
+  <div class="facts"><label>Show them as <select id="menu-style">
+    <option value="scroll">A row you scroll sideways</option>
+    <option value="dropdown">A drop-down list</option>
+  </select></label></div></div>
+  <div class="card split"><div><h2>Main page button</h2><p class="hint">What sits at the top right of the main page.</p></div>
+  <div class="facts"><label>Show <select id="top-button">
+    <option value="settings">A Settings button</option>
+    <option value="icon">A user icon with a menu</option>
+  </select></label></div></div>
   </section>
 
   <section data-section="video">
