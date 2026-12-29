@@ -19,9 +19,10 @@ install -d /opt/multikvm /opt/multikvm/web
 install -m 644 "$src"/server/*.py "$src/tools/kvmproto.py" /opt/multikvm/
 install -m 644 "$src"/server/web/* /opt/multikvm/web/
 install -m 755 "$src/os/multikvm-devices" /usr/local/bin/
-install -m 755 "$src/os/multikvm-update" /usr/local/sbin/
+install -m 755 "$src/os/multikvm-update" "$src/os/multikvm-power" /usr/local/sbin/
 install -m 644 "$src"/os/multikvm.service "$src"/os/multikvm-update.service \
-    "$src"/os/multikvm-update.path /etc/systemd/system/
+    "$src"/os/multikvm-update.path "$src"/os/multikvm-power.service \
+    "$src"/os/multikvm-power.path /etc/systemd/system/
 # Which commit is installed, for the web page and the updater.
 git -c safe.directory="$src" -C "$src" log -1 --format='%H %cs' > /opt/multikvm/version 2>/dev/null ||
     echo "local-copy" > /opt/multikvm/version
@@ -52,6 +53,8 @@ fi
 systemctl daemon-reload
 systemctl enable multikvm
 systemctl enable --now multikvm-update.path
+rm -f /var/lib/multikvm/power-request  # never act on an old one
+systemctl enable --now multikvm-power.path
 systemctl restart multikvm
 port=$(sed -n 's/^port *= *\([0-9]*\).*/\1/p' /etc/multikvm/config.toml)
 echo "Running: https://$(hostname -I | cut -d' ' -f1):${port:-443}"

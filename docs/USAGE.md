@@ -95,7 +95,7 @@ Macros are stored unencrypted on the box. Do not put passwords in them.
 
 ## Settings
 
-**Settings** (under **Menu** on a phone) has two parts.
+**Settings** (under **Menu** on a phone) has three parts.
 
 **Computers:** add, rename or remove computers and choose each one's capture device and serial
 adapter. Press **Save changes** to apply. Changing a computer's devices disconnects anyone viewing it;
@@ -105,6 +105,9 @@ others are not affected. Removing all computers is allowed.
 installs the newest version from your repository. It disconnects everyone, and you log in again
 afterwards. Setting it up is covered in the
 [installation guide](INSTALL.md#update-from-the-web-page).
+
+**KVM box:** reboots or shuts down the KVM box, not the computers it controls. After a shutdown
+you need the box's power button to start it again.
 
 ## Phone and tablet
 

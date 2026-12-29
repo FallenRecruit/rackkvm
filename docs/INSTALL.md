@@ -260,8 +260,8 @@ again, and restart the service.
 **Remove:**
 
 ```sh
-systemctl disable --now multikvm multikvm-update.path
-rm /etc/systemd/system/multikvm* /usr/local/bin/multikvm-devices /usr/local/sbin/multikvm-update
+systemctl disable --now multikvm multikvm-update.path multikvm-power.path
+rm /etc/systemd/system/multikvm* /usr/local/bin/multikvm-devices /usr/local/sbin/multikvm-update /usr/local/sbin/multikvm-power
 rm -rf /opt/multikvm /etc/multikvm /var/lib/multikvm /var/lib/multikvm-update
 userdel multikvm
 ```

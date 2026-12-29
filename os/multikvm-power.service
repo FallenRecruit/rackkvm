@@ -1,0 +1,6 @@
+[Unit]
+Description=Reboot or shut down for the MultiKVM web page
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/multikvm-power

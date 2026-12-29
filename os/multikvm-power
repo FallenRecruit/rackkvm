@@ -1,0 +1,12 @@
+#!/bin/sh
+# Reboot or shut down the KVM box. Runs as root, started by multikvm-power.path
+# when the web page asks. Only the two words below are ever acted on.
+set -eu
+request=${MULTIKVM_POWER_REQUEST:-/var/lib/multikvm/power-request}
+action=$(head -c 16 "$request")
+# Removed first, so it cannot run again after the box comes back up.
+rm -f "$request"
+case $action in
+    reboot|poweroff) systemctl "$action" ;;
+    *) echo "Ignored an unknown power request" >&2 ;;
+esac

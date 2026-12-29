@@ -132,6 +132,27 @@ $("update-start").onclick = async () => {
   else updateStatus();
 };
 
+// ----------------------------------------------------------------- KVM box
+
+const POWER = {
+  reboot: ["Reboot the KVM box? Anyone using it will be disconnected.",
+           "Rebooting. Reload this page in a minute and log in again."],
+  poweroff: ["Shut down the KVM box? You cannot turn it back on from this page.",
+             "Shutting down. Use the power button on the box to start it again."],
+};
+for (const button of document.querySelectorAll("[data-power]")) {
+  button.onclick = async () => {
+    const [question, done] = POWER[button.dataset.power];
+    if (!confirm(question)) return;
+    const response = await request("/api/power", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: button.dataset.power }),
+    });
+    $("power-status").textContent = response.ok ? done : await response.text();
+  };
+}
+
 load();
 updateStatus();
 setInterval(updateStatus, 3000);

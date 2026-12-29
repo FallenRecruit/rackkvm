@@ -10,4 +10,6 @@
 | `multikvm-devices` | `/usr/local/bin/` |
 | `multikvm-update` | `/usr/local/sbin/` |
 | `multikvm-update.path`, `multikvm-update.service` | `/etc/systemd/system/` |
+| `multikvm-power` | `/usr/local/sbin/` |
+| `multikvm-power.path`, `multikvm-power.service` | `/etc/systemd/system/` |
 | `update.conf.example` | `/etc/multikvm/update.conf` (only if missing) |

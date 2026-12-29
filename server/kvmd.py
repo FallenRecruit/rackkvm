@@ -304,6 +304,25 @@ async def start_update(request):
     return web.json_response({})
 
 
+async def power(request):
+    """Like an update, only leaves a note for a root service."""
+    if not same_origin(request):
+        raise web.HTTPForbidden()
+    try:
+        action = (await request.json())["action"]
+    except (KeyError, TypeError, ValueError):
+        raise web.HTTPBadRequest()
+    if action not in ("reboot", "poweroff"):
+        raise web.HTTPBadRequest()
+    paths = request.app["update"]
+    # Cutting an update off half way could leave a broken install.
+    if paths["request"].exists() or read_settings(paths["status"]).get("state") == "running":
+        raise web.HTTPConflict(text="An update is running. Try again when it has finished.")
+    log.info("%s requested by %s", action, request.remote)
+    request.app["power_request"].write_text(action, encoding="ascii")
+    return web.json_response({})
+
+
 async def stream(request):
     target = get_target(request)
     try:
@@ -430,6 +449,7 @@ def make_app(config, password):
         "request": Path(config.get("state_dir", "/var/lib/multikvm")) / "update-request",
         "version": Path(config.get("version_file", HERE / "version")),
     }
+    app["power_request"] = Path(config.get("state_dir", "/var/lib/multikvm")) / "power-request"
     app["sockets"] = {}
     app["settings_lock"] = asyncio.Lock()
     app["login_lock"] = asyncio.Lock()
@@ -455,6 +475,7 @@ def make_app(config, password):
     app.router.add_put("/api/macros", put_macros)
     app.router.add_get("/api/update", get_update)
     app.router.add_post("/api/update", start_update)
+    app.router.add_post("/api/power", power)
     app.router.add_static("/", HERE / "web")
     app.on_shutdown.append(on_shutdown)
     app.on_cleanup.append(on_cleanup)
