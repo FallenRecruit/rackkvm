@@ -139,6 +139,12 @@ class Users:
         stored = user and user["password"]
         return check_password(password, stored or NOBODY) and bool(stored)
 
+    def change_password(self, email, password):
+        user = self.all[email]
+        user["password"] = hash_password(clean_password(password))
+        user.pop("token", None)  # an unused reset link stops working
+        save_private(self.path, self.all)
+
     def new_token(self, email, seconds):
         """A one-time code for setting a password. Only its hash is kept."""
         token = secrets.token_urlsafe(32)

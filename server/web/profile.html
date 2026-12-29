@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MultiKVM my account</title>
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/mobile.css">
+</head>
+<body class="settings">
+<aside></aside>
+<main>
+  <section data-section="account">
+  <div class="title"><div><h1>My account</h1><p>Change the password you log in with.</p></div></div>
+  <div class="card split"><div><h2>Change password</h2><p class="hint">Changing it signs you out everywhere else.</p></div>
+  <form class="facts" id="password">
+    <label>Current password <input type="password" name="current" autocomplete="current-password" required></label>
+    <label>New password <input type="password" name="password" minlength="8" maxlength="200" autocomplete="new-password" required></label>
+    <label>Repeat it <input type="password" name="again" minlength="8" maxlength="200" autocomplete="new-password" required></label>
+    <p id="message" role="status"></p>
+    <div class="actions"><button class="primary">Change password</button></div>
+  </form></div>
+  </section>
+</main>
+<script src="/shell.js"></script>
+<script src="/profile.js"></script>
+</body>
+</html>

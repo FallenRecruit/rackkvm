@@ -106,9 +106,9 @@ and also get **Settings** and **Admin**.
 **First time:** the login page asks for the install password, then creates the first administrator.
 The install password is not used after that.
 
-The sidebar on those pages lists the categories: **Status**, **Computers**, **Users**, **Email**,
-**Updates and power**, and **Backup and reset**. **Light / dark** switches the colours; each browser
-remembers its choice.
+The sidebar on those pages lists the categories: **My account**, **Status**, **Computers**,
+**Users**, **Email**, **Updates and power**, and **Backup and reset**. **Light / dark** switches the
+colours; each browser remembers its choice.
 
 **Users and email:**
 
@@ -134,6 +134,12 @@ remembers its choice.
 The setup page is only available while the box has no accounts.
 
 The mail password is stored on the box in a file only the service can read, not encrypted.
+
+## My account
+
+**My account** on the main page is where every user changes their password (their current one is
+needed) and switches between light and dark. Changing the password signs that user out everywhere
+else and cancels any unused reset link.
 
 ## Sharing a computer
 

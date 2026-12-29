@@ -1,9 +1,10 @@
 "use strict";
 
-// The sidebar shared by the settings and admin pages. Each category is a
-// <section data-section> on one of the two, chosen by the part after "#".
+// The sidebar shared by the account, settings and admin pages. Each category is a
+// <section data-section> on one of them, chosen by the part after "#".
 (() => {
   const PAGES = [
+    ["/profile.html", "account", "My account", "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"],
     ["/settings.html", "status", "Status", "M3 12h4l3-8 4 16 3-8h4"],
     ["/settings.html", "computers", "Computers", "M3 4h18v12H3zM8 21h8M12 16v5"],
     ["/admin.html", "users", "Users", "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"],
@@ -17,7 +18,8 @@
     <div class="side-nav">
       <a href="/">${icon("M15 18l-6-6 6-6")}Back to computers</a>
       ${PAGES.map(([page, id, label, path]) =>
-        `<a href="${page}#${id}" data-link="${id}">${icon(path)}${label}</a>`).join("")}
+        `<a href="${page}#${id}" data-link="${id}"${id === "account" ? "" : " data-admin hidden"}>`
+        + `${icon(path)}${label}</a>`).join("")}
     </div>
     <div class="account">
       <strong data-email></strong><span data-role></span>
@@ -60,6 +62,7 @@
   const get = (url) => fetch(url).then((r) => r.ok ? r.json() : null);
   get("/api/me").then((user) => {
     if (!user) return;
+    for (const a of aside.querySelectorAll("[data-admin]")) a.hidden = !user.admin;
     aside.querySelector("[data-email]").textContent = user.email;
     aside.querySelector("[data-role]").textContent = user.admin ? "Administrator" : "User";
   });

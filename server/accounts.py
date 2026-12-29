@@ -78,9 +78,9 @@ async def require_login(request, handler):
     return response
 
 
-def end_sessions(app, email):
+def end_sessions(app, email, keep=None):
     for token, (_, owner) in list(app["sessions"].items()):
-        if owner == email:
+        if owner == email and token != keep:
             del app["sessions"][token]
 
 
@@ -168,6 +168,20 @@ async def setup(request):
     response = web.json_response({})
     start_session(request, response, email)
     return response
+
+
+async def change_password(request):
+    """For the signed-in user. Everywhere else they are signed in is signed out."""
+    data = await body(request)
+    email = current_email(request)
+    await confirm_password(request, data.get("current", ""))
+    try:
+        request.app["users"].change_password(email, data.get("password", ""))
+    except ValueError as error:
+        raise web.HTTPBadRequest(text=str(error))
+    end_sessions(request.app, email, keep=request.cookies.get(COOKIE))
+    log.info("password changed by %s", email)
+    return web.json_response({})
 
 
 # -------------------------------------------------------------- Password links
@@ -327,6 +341,7 @@ def add_routes(router):
     router.add_post("/login", login)
     router.add_post("/api/logout", logout)
     router.add_get("/api/me", me)
+    router.add_post("/api/password", change_password)
     router.add_get("/api/setup", setup_needed)
     router.add_post("/api/setup", setup)
     router.add_post("/api/forgot", forgot)
