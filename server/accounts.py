@@ -141,7 +141,8 @@ async def me(request):
     email = current_email(request)
     user = request.app["users"].get(email)
     return web.json_response({"email": email, "first": user["first"],
-                              "last": user["last"], "admin": user["admin"]})
+                              "last": user["last"], "admin": user["admin"],
+                              "colour": request.app["users"].colour(email)})
 
 
 async def setup_needed(request):
@@ -181,6 +182,15 @@ async def change_password(request):
         raise web.HTTPBadRequest(text=str(error))
     end_sessions(request.app, email, keep=request.cookies.get(COOKIE))
     log.info("password changed by %s", email)
+    return web.json_response({})
+
+
+async def set_colour(request):
+    data = await body(request)
+    try:
+        request.app["users"].set_colour(current_email(request), data.get("colour", ""))
+    except ValueError as error:
+        raise web.HTTPBadRequest(text=str(error))
     return web.json_response({})
 
 
@@ -342,6 +352,7 @@ def add_routes(router):
     router.add_post("/api/logout", logout)
     router.add_get("/api/me", me)
     router.add_post("/api/password", change_password)
+    router.add_put("/api/colour", set_colour)
     router.add_get("/api/setup", setup_needed)
     router.add_post("/api/setup", setup)
     router.add_post("/api/forgot", forgot)

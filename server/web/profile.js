@@ -4,6 +4,17 @@
   const form = document.getElementById("password");
   const say = (text) => { document.getElementById("message").textContent = text; };
 
+  const colour = document.getElementById("colour");
+  fetch("/api/me").then((r) => r.json()).then((user) => { colour.value = user.colour; });
+  colour.onchange = async () => {
+    const response = await fetch("/api/colour", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ colour: colour.value }),
+    });
+    toast(response.ok ? "Pointer colour saved" : "Could not save the colour");
+  };
+
   form.onsubmit = async (e) => {
     e.preventDefault();
     const { current, password, again } = Object.fromEntries(new FormData(form));

@@ -150,7 +150,7 @@ answer. If they leave, control passes to whoever has been waiting longest. Admin
 **Take control**.
 
 Without control, **clicking the picture flashes a ring with your name** on everyone's screen, to show
-where to click.
+where to click. Pick the ring's colour under **Settings**, in **My account**.
 
 **Ping**, in the top corner of the picture, is the network round trip between your browser and the
 KVM box. It does not include the delay of capturing and showing the video.

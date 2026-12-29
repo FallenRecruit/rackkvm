@@ -44,6 +44,16 @@ def clean_password(value):
     return str(value)
 
 
+POINTER = "#ff3b5c"  # the ring shown where a user points
+
+
+def clean_colour(value):
+    colour = str(value).lower()
+    if not re.fullmatch(r"#[0-9a-f]{6}", colour):
+        raise ValueError("Choose a colour")
+    return colour
+
+
 def check_users(users):
     """Validate the accounts in a backup file. Raises ValueError."""
     bad = ValueError("The backup's user accounts are damaged")
@@ -60,8 +70,9 @@ def check_users(users):
             result[clean_email(email)] = {
                 "first": clean_name(user["first"]), "last": clean_name(user["last"]),
                 "admin": user["admin"] is True, "password": stored, "computers": list(computers),
+                "colour": clean_colour(user.get("colour", POINTER)),
             }
-        except (AttributeError, KeyError, TypeError):
+        except (AttributeError, KeyError, TypeError, ValueError):
             raise bad
     if not any(u["admin"] and u["password"] for u in result.values()):
         raise ValueError("The backup has no administrator who can log in")
@@ -143,6 +154,13 @@ class Users:
         user = self.all[email]
         user["password"] = hash_password(clean_password(password))
         user.pop("token", None)  # an unused reset link stops working
+        save_private(self.path, self.all)
+
+    def colour(self, email):
+        return self.all.get(email, {}).get("colour", POINTER)
+
+    def set_colour(self, email, colour):
+        self.all[email]["colour"] = clean_colour(colour)
         save_private(self.path, self.all)
 
     def new_token(self, email, seconds):

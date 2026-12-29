@@ -150,13 +150,17 @@ function showRequests(list) {
 }
 
 // A flashing ring where someone without control clicked.
-function showPoint({ x, y, name }) {
+function showPoint({ x, y, name, colour }) {
   const box = video.getBoundingClientRect(), outer = screen.getBoundingClientRect();
   if (!video.naturalWidth) return;
   const scale = Math.min(box.width / video.naturalWidth, box.height / video.naturalHeight);
   const w = video.naturalWidth * scale, h = video.naturalHeight * scale;
   const mark = document.createElement("div");
   mark.className = "point";
+  mark.style.setProperty("--point", colour);
+  // Dark lettering on a light colour, white on a dark one.
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16));
+  mark.style.setProperty("--point-text", r * .299 + g * .587 + b * .114 > 150 ? "#000" : "#fff");
   mark.style.left = `${box.left - outer.left + (box.width - w) / 2 + x * w}px`;
   mark.style.top = `${box.top - outer.top + (box.height - h) / 2 + y * h}px`;
   const label = document.createElement("span");

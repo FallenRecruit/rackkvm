@@ -12,7 +12,7 @@
 <aside></aside>
 <main>
   <section data-section="account">
-  <div class="title"><div><h1>My account</h1><p>Change the password you log in with.</p></div></div>
+  <div class="title"><div><h1>My account</h1><p>Your password and your pointer colour.</p></div></div>
   <div class="card split"><div><h2>Change password</h2><p class="hint">Changing it signs you out everywhere else.</p></div>
   <form class="facts" id="password">
     <label>Current password <input type="password" name="current" autocomplete="current-password" required></label>
@@ -21,6 +21,8 @@
     <p id="message" role="status"></p>
     <div class="actions"><button class="primary">Change password</button></div>
   </form></div>
+  <div class="card split"><div><h2>Pointer colour</h2><p class="hint">The ring others see when you click to point something out.</p></div>
+  <div class="facts"><label>Colour <input type="color" id="colour"></label></div></div>
   </section>
 </main>
 <script src="/shell.js"></script>

@@ -509,11 +509,11 @@ def controller(app, target_id):
     return email
 
 
-async def show_point(app, target_id, name, x, y):
+async def show_point(app, target_id, name, colour, x, y):
     """Flash where somebody is pointing on every view of this computer."""
     for ws, _ in watching(app, target_id):
         try:
-            await ws.send_json({"t": "point", "name": name, "x": x, "y": y})
+            await ws.send_json({"t": "point", "name": name, "colour": colour, "x": x, "y": y})
         except ConnectionError:
             pass  # that view is closing
 
@@ -585,7 +585,8 @@ async def websocket(request):
                         x, y = float(message["x"]), float(message["y"])
                         if 0 <= x <= 1 and 0 <= y <= 1:
                             last_point = last_heard
-                            await show_point(app, target.id, me["user"], x, y)
+                            await show_point(app, target.id, me["user"],
+                                             app["users"].colour(email), x, y)
                     continue
                 if kind == "answer":
                     for _, other in watching(app, target.id):
