@@ -74,7 +74,7 @@ input[type="checkbox"] { width: 1.1rem; height: 1.1rem; min-height: 0; margin: 0
 
 /* Main view */
 header { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: center; padding: .55rem .8rem; background: var(--surface); border-bottom: 1px solid var(--line); }
-nav, #tools, .group { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+nav, #tools, #app, .group { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
 nav { gap: .3rem; }
 nav button::before { content: ""; width: .5rem; height: .5rem; margin-right: .5rem; border-radius: 50%; background: var(--line-strong); }
 nav button.on::before { background: var(--ok); }
