@@ -43,6 +43,7 @@ function addComputer(target) {
   };
   box.querySelector("[data-pico]").textContent =
     !target.saved ? "" : target.online ? "Pico replying" : "No reply from the Pico";
+  box.querySelector("[data-pico]").classList.toggle("ok", !!target.online);
   box.querySelector("[data-remove]").onclick = () => {
     if (!confirm(`Remove ${field(box, "name").value || "this computer"}?`)) return;
     box.remove();

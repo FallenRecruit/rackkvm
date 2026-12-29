@@ -8,6 +8,7 @@
 </head>
 <body>
 <header>
+  <span class="brand">MultiKVM</span>
   <nav id="targets" aria-label="Targets"></nav>
   <span id="state">Choose a target</span>
   <span id="note" role="status"></span>
@@ -16,19 +17,27 @@
     <button id="menu" aria-expanded="false">Menu</button>
   </div>
   <div id="tools">
-    <button data-combo="ctrl+alt+del">Ctrl+Alt+Del</button>
-    <button data-combo="win">Win</button>
-    <button data-combo="alt+tab">Alt+Tab</button>
-    <label><input type="checkbox" id="relative"> Relative mouse</label>
-    <button id="paste">Paste</button>
-    <button id="macros">Macros</button>
-    <button id="screenshot">Screenshot</button>
-    <button id="stop" hidden>Stop typing</button>
-    <button id="fullscreen">Fullscreen</button>
-    <a class="button" href="/settings.html">Settings</a>
-    <button data-switch="power">Power</button>
-    <button data-switch="reset">Reset</button>
-    <button data-switch="forceoff">Force off</button>
+    <div class="group">
+      <button data-combo="ctrl+alt+del">Ctrl+Alt+Del</button>
+      <button data-combo="win">Win</button>
+      <button data-combo="alt+tab">Alt+Tab</button>
+      <label class="check"><input type="checkbox" id="relative"> Relative mouse</label>
+    </div>
+    <div class="group">
+      <button id="paste">Paste</button>
+      <button id="macros">Macros</button>
+      <button id="screenshot">Screenshot</button>
+      <button id="stop" hidden>Stop typing</button>
+      <button id="fullscreen">Fullscreen</button>
+    </div>
+    <div class="group end">
+      <button data-switch="power">Power</button>
+      <button data-switch="reset">Reset</button>
+      <button data-switch="forceoff" class="danger">Force off</button>
+    </div>
+    <div class="group">
+      <a class="button" href="/settings.html">Settings</a>
+    </div>
   </div>
 </header>
 <main id="screen" tabindex="0">
@@ -67,7 +76,7 @@
     <p class="hint" id="paste-caps" hidden>Caps Lock is on at the target.</p>
     <div class="row">
       <button value="cancel">Cancel</button>
-      <button value="type">Type it</button>
+      <button value="type" class="primary">Type it</button>
     </div>
   </form>
 </dialog>
@@ -82,7 +91,7 @@
     <p class="hint" id="macro-error" role="alert"></p>
     <div class="row">
       <button type="button" id="macro-close">Close</button>
-      <button>Save</button>
+      <button class="primary">Save</button>
     </div>
   </form>
 </dialog>

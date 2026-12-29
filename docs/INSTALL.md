@@ -153,7 +153,7 @@ listens on plain port 80. Then choose **Settings**.
 
 1. Plug in **only one target's** capture device and CP2102.
 2. Press **Rescan devices**, then **Add computer**. The new entry picks the unused devices.
-3. Set its name, then **Save**. Changes apply at once, with no restart.
+3. Set its name, then **Save changes**. Changes apply at once, with no restart.
 4. Check that it says **Pico replying** and that **Show picture** shows the target. The first
    picture can be blank while the capture starts; press it again.
 5. Repeat for each target.
