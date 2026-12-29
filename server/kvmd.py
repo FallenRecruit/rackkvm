@@ -131,8 +131,8 @@ async def apply_targets(app, configs):
 def found_devices(app):
     configured = [t.config for t in app["targets"].values()]
     return {
-        "video": devices.video(app["dev_dir"], [c["video"] for c in configured]),
-        "serial": devices.serial(app["dev_dir"], [c["serial"] for c in configured]),
+        "video": devices.video(app["dev_dir"], app["sys_dir"], [c["video"] for c in configured]),
+        "serial": devices.serial(app["dev_dir"], app["sys_dir"], [c["serial"] for c in configured]),
     }
 
 
@@ -435,6 +435,7 @@ def make_app(config, password):
     app["login_lock"] = asyncio.Lock()
     app["run_dir"], app["binary"] = run_dir, binary
     app["dev_dir"] = config.get("dev_dir", "/dev")
+    app["sys_dir"] = config.get("sys_dir", "/sys")
     # Saved by the settings page; once it exists it replaces config.toml's list.
     app["targets_file"] = Path(config.get("state_dir", "/var/lib/multikvm")) / "targets.json"
     try:
