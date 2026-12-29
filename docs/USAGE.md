@@ -137,12 +137,17 @@ The mail password is stored on the box in a file only the service can read, not 
 
 ## Sharing a computer
 
-If someone is already using a computer, you see their name and **Request access** instead of the
-picture. They get **Allow** or **Decline**, and have 30 seconds to answer. Allow lets you both view
-and control it. If they leave, you are let in. Administrators also have **Join anyway**.
+Several people can watch the same computer, but **only one has control** of its keyboard, mouse and
+power buttons. The first to open it gets control. Everyone else sees who has it and can press
+**Request control**. The person with control gets **Allow** or **Decline**, and has 30 seconds to
+answer. If they leave, control passes to whoever has been waiting longest. Administrators also have
+**Take control**.
 
-**Ping**, in the corner of the picture, is the network round trip between your browser and the KVM
-box. It does not include the delay of capturing and showing the video.
+Without control, **clicking the picture flashes a ring with your name** on everyone's screen, to show
+where to click.
+
+**Ping**, in the top corner of the picture, is the network round trip between your browser and the
+KVM box. It does not include the delay of capturing and showing the video.
 
 ## Settings
 

@@ -47,13 +47,11 @@
 <main id="screen" tabindex="0">
   <img id="video" alt="" draggable="false">
   <div id="ping" title="Network round trip to the KVM box" hidden></div>
-  <div id="busy" hidden>
-    <p id="busy-text"></p>
-    <p id="busy-note" class="hint" role="status"></p>
-    <div class="row">
-      <button id="ask" class="primary">Request access</button>
-      <button id="force">Join anyway</button>
-    </div>
+  <div id="control" hidden>
+    <span id="control-text"></span>
+    <span id="control-note" role="status"></span>
+    <button id="ask" class="primary">Request control</button>
+    <button id="take">Take control</button>
   </div>
   <div id="requests" aria-live="polite"></div>
 </main>

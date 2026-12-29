@@ -170,11 +170,6 @@ async def targets(request):
 
 async def snapshot(request):
     target = get_target(request)
-    email = accounts.current_email(request)
-    # Administrators keep the settings page preview.
-    if not (accounts.is_admin(request) or admitted(request.app, email, target.id)
-            or free_for(request.app, email, target.id)):
-        raise web.HTTPConflict(text="Someone else is using this computer")
     try:
         connector, base = await target.video.acquire()
     except (OSError, RuntimeError) as error:
@@ -379,9 +374,6 @@ async def factory_reset(request):
 
 async def stream(request):
     target = get_target(request)
-    email = accounts.current_email(request)
-    if not admitted(request.app, email, target.id):
-        raise web.HTTPConflict(text="Open this computer from the main page")
     try:
         connector, base = await target.video.acquire()
     except (OSError, RuntimeError) as error:
@@ -399,7 +391,7 @@ async def stream(request):
                 })
                 await response.prepare(request)
                 async for chunk in upstream.content.iter_any():
-                    if not (can_use(request, target.id) and admitted(request.app, email, target.id)):
+                    if not can_use(request, target.id):  # signed out or access removed
                         break
                     # Every viewer gets the same video, so count one copy only.
                     if target.meter is None:
@@ -485,21 +477,45 @@ async def get_status(request):
     })
 
 
-# A computer somebody is already using is only shared if they agree.
+# Everyone allowed may watch a computer, but only one person at a time controls it.
 REQUEST_SECONDS = 30
+POINT_SECONDS = 0.5
 
 
 def watching(app, target_id):
-    return [v for v in app["viewers"].values() if v["computer"] == target_id]
+    """(socket, viewer) for each open view, oldest first."""
+    return [(ws, v) for ws, v in app["viewers"].items() if v["computer"] == target_id]
 
 
-def admitted(app, email, target_id):
-    return any(v["email"] == email for v in watching(app, target_id))
+def give_control(app, target_id, email):
+    if app["control"].get(target_id) != email:
+        # Nothing the last person was holding down may stay down.
+        app["targets"][target_id].link.send(p.encode(p.MSG_RELEASE_ALL))
+        log.info("%s: control given to %s", target_id, email)
+    app["control"][target_id] = email
+    for _, viewer in watching(app, target_id):
+        if viewer["email"] == email:
+            viewer["asked"], viewer["note"] = None, ""
 
 
-def free_for(app, email, target_id):
-    """True if nobody else is using it. Your own other tabs do not count."""
-    return all(v["email"] == email for v in watching(app, target_id))
+def controller(app, target_id):
+    """Who has control. If they have gone, the longest waiting person gets it."""
+    here = [viewer for _, viewer in watching(app, target_id)]
+    email = app["control"].get(target_id)
+    if here and not any(v["email"] == email for v in here):
+        asking = sorted((v for v in here if v["asked"]), key=lambda v: v["asked"])
+        email = (asking or here)[0]["email"]
+        give_control(app, target_id, email)
+    return email
+
+
+async def show_point(app, target_id, name, x, y):
+    """Flash where somebody is pointing on every view of this computer."""
+    for ws, _ in watching(app, target_id):
+        try:
+            await ws.send_json({"t": "point", "name": name, "x": x, "y": y})
+        except ConnectionError:
+            pass  # that view is closing
 
 
 async def websocket(request):
@@ -512,53 +528,40 @@ async def websocket(request):
     app["sockets"][ws] = target.id
     email = accounts.current_email(request)
     user = app["users"].get(email)
-    me = {"id": secrets.token_hex(8), "computer": target.id, "in": False, "asked": None,
-          "note": "", "name": f"{user['first']} {user['last']}"}
-
-    def admit():
-        me["in"], me["asked"] = True, None
-        app["waiting"].pop(me["id"], None)
-        app["viewers"][ws] = {
-            "user": me["name"], "email": email,
-            "address": request.remote, "computer": target.id, "since": time.monotonic(),
-            "browser": describe_browser(request.headers.get("User-Agent", "")),
-        }
-
-    me["admit"] = admit
-    app["waiting"][me["id"]] = me
-    if free_for(app, email, target.id):
-        admit()
-    held, last_heard = False, time.monotonic()
+    me = app["viewers"][ws] = {
+        "id": secrets.token_hex(8), "email": email, "asked": None, "note": "",
+        "user": f"{user['first']} {user['last']}",
+        "address": request.remote, "computer": target.id, "since": time.monotonic(),
+        "browser": describe_browser(request.headers.get("User-Agent", "")),
+    }
+    held, last_heard, last_point = False, time.monotonic(), 0.0
 
     async def watch():
         nonlocal held
-        told = False
         while not ws.closed:
-            if held and time.monotonic() - last_heard > HELD_TIMEOUT:
-                target.link.send(p.encode(p.MSG_RELEASE_ALL))
-                held = False
             if not can_use(request, target.id):
                 await ws.close()
                 break
-            # Whoever was using it may have left.
-            if not me["in"] and free_for(app, email, target.id):
-                admit()
-            if me["in"]:
-                if not told:
-                    told = True
-                    await ws.send_json({"t": "joined"})
-                await ws.send_json({"t": "status", **target.link.status(), "requests": [
-                    {"id": w["id"], "name": w["name"]} for w in app["waiting"].values()
-                    if w["computer"] == target.id and w["asked"]]})
-            else:
-                if me["asked"] and time.monotonic() - me["asked"] > REQUEST_SECONDS:
-                    me["asked"], me["note"] = None, "No answer. You can ask again."
-                await ws.send_json({
-                    "t": "busy", "asked": bool(me["asked"]), "note": me["note"],
-                    "holders": sorted({v["user"] for v in watching(app, target.id)}),
-                    "admin": accounts.is_admin(request)})
+            holder = controller(app, target.id)
+            mine = holder == email
+            if not mine:
+                held = False  # released when control moved
+            elif held and time.monotonic() - last_heard > HELD_TIMEOUT:
+                target.link.send(p.encode(p.MSG_RELEASE_ALL))
+                held = False
+            if me["asked"] and time.monotonic() - me["asked"] > REQUEST_SECONDS:
+                me["asked"], me["note"] = None, "No answer. You can ask again."
+            here = [v for _, v in watching(app, target.id)]
+            await ws.send_json({
+                "t": "status", **target.link.status(),
+                "control": mine, "admin": accounts.is_admin(request),
+                "holder": next((v["user"] for v in here if v["email"] == holder), ""),
+                "asked": bool(me["asked"]), "note": me["note"],
+                "requests": [{"id": v["id"], "name": v["user"]} for v in here
+                             if mine and v["asked"]]})
             await asyncio.sleep(0.2)
 
+    controller(app, target.id)
     watcher = asyncio.create_task(watch())
     try:
         async for msg in ws:
@@ -569,27 +572,30 @@ async def websocket(request):
             try:
                 message = json.loads(msg.data)
                 kind = message["t"]
-                if kind == "ping":
+                if kind == "ping":  # for the readout; does not count as input
                     await ws.send_json({"t": "pong", "n": float(message["n"])})
                     continue
                 last_heard = time.monotonic()
-                if not me["in"]:  # nothing reaches the computer until let in
+                if controller(app, target.id) != email:  # watching only
                     if kind == "request" and not me["asked"]:
                         me["asked"], me["note"] = time.monotonic(), ""
-                        log.info("%s: %s asked for access", target.id, email)
-                    elif kind == "join" and accounts.is_admin(request):
-                        log.info("%s: administrator %s joined", target.id, email)
-                        admit()
+                    elif kind == "take" and accounts.is_admin(request):
+                        give_control(app, target.id, email)
+                    elif kind == "point" and last_heard - last_point >= POINT_SECONDS:
+                        x, y = float(message["x"]), float(message["y"])
+                        if 0 <= x <= 1 and 0 <= y <= 1:
+                            last_point = last_heard
+                            await show_point(app, target.id, me["user"], x, y)
                     continue
                 if kind == "answer":
-                    other = app["waiting"].get(str(message["id"]))
-                    if other and other["computer"] == target.id and other["asked"]:
-                        if message["allow"] is True:
-                            other["admit"]()
-                        else:
-                            other["asked"], other["note"] = None, "Your request was declined."
+                    for _, other in watching(app, target.id):
+                        if other["id"] == message["id"] and other["asked"]:
+                            if message["allow"] is True:
+                                give_control(app, target.id, other["email"])
+                            else:
+                                other["asked"], other["note"] = None, "Your request was declined."
                     continue
-                if kind == "alive":
+                if kind in ("alive", "request", "take", "point"):
                     continue
                 frame, holding = input_frame(message)
             except (KeyError, ValueError, TypeError) as error:
@@ -602,9 +608,8 @@ async def websocket(request):
             target.link.send(frame)
     finally:
         watcher.cancel()
-        if me["in"]:
+        if app["control"].get(target.id) == email:
             target.link.send(p.encode(p.MSG_RELEASE_ALL))
-        app["waiting"].pop(me["id"], None)
         app["sockets"].pop(ws, None)
         app["viewers"].pop(ws, None)
     return ws
@@ -639,7 +644,7 @@ def make_app(config, password):
     }
     app["power_request"] = Path(config.get("state_dir", "/var/lib/multikvm")) / "power-request"
     app["sockets"] = {}
-    app["viewers"], app["waiting"] = {}, {}
+    app["viewers"], app["control"] = {}, {}
     app["settings_lock"] = asyncio.Lock()
     app["login_lock"] = asyncio.Lock()
     app["run_dir"], app["binary"] = run_dir, binary

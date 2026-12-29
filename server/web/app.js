@@ -25,14 +25,23 @@ const MODS = {
 };
 const COMBOS = { "ctrl+alt+del": [5, [0x4c]], "win": [8, []], "alt+tab": [4, [0x2b]] };
 
-let current = null, socket = null, joined = false;
-let shownRequests = "";
+let current = null, socket = null, dropped = false;
+let controlling = false, pressed = 0, shownRequests = "";
 let mods = 0, buttons = 0;
 const keys = new Set();
 let pointer = { x: 0.5, y: 0.5 }, moved = false, rel = { x: 0, y: 0 };
 
 function send(message) {
-  if (socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+  if (!socket || socket.readyState !== WebSocket.OPEN) return;
+  if (!controlling && !["request", "take", "point", "ping"].includes(message.t)) {
+    // A tap from someone only watching points at the spot.
+    if (message.t === "abs" && message.buttons && !pressed) {
+      socket.send(JSON.stringify({ t: "point", x: message.x, y: message.y }));
+    }
+    if (message.t === "abs") pressed = message.buttons;
+    return;
+  }
+  socket.send(JSON.stringify(message));
 }
 const sendKeys = () => send({ t: "keys", mods, keys: [...keys].slice(0, 6) });
 
@@ -50,23 +59,26 @@ function connect() {
     const message = JSON.parse(event.data);
     if (message.t === "status") {
       showStatus(message);
+      showControl(message);
       showRequests(message.requests);
-    } else if (message.t === "joined") {
-      joined = true;
-      $("busy").hidden = true;
-      video.src = `/api/${id}/stream?t=${Date.now()}`;
-      ping();
-    } else if (message.t === "busy") {
-      showBusy(message);
     } else if (message.t === "pong") {
       $("ping").textContent = `Ping ${Math.round(performance.now() - message.n)} ms`;
-      $("ping").hidden = !joined;
+      $("ping").hidden = false;
+    } else if (message.t === "point") {
+      showPoint(message);
     }
+  };
+  socket.onopen = () => {
+    // After a dropped connection the picture has stopped too, so load it again.
+    if (dropped) video.src = `/api/${id}/stream?t=${Date.now()}`;
+    dropped = false;
+    ping();
   };
   socket.onclose = () => {
     if (current !== id) return;
     leave();
     $("state").textContent = "Disconnected, retrying…";
+    dropped = true;
     setTimeout(() => { if (current === id) connect(); }, 1000);
   };
 }
@@ -76,35 +88,45 @@ function select(id) {
   releaseAll();
   const old = socket;
   current = id;
+  dropped = false;
   leave();
   if (old) old.close();
-  connect();  // the picture starts once the server lets us in
+  connect();
+  video.src = `/api/${id}/stream?t=${Date.now()}`;
   for (const b of $("targets").children) b.setAttribute("aria-pressed", b.dataset.id === id);
   screen.focus();
 }
 
 // Clears everything that belongs to one connection.
 function leave() {
-  joined = false;
-  video.removeAttribute("src");
-  $("busy").hidden = true;
+  controlling = false;
+  $("control").hidden = true;
   $("ping").hidden = true;
   showRequests([]);
+  setControls();
 }
 
 const ping = () => send({ t: "ping", n: performance.now() });
 setInterval(ping, 2000);
 
-function showBusy(s) {
-  joined = false;
-  video.removeAttribute("src");
-  $("ping").hidden = true;
-  $("busy").hidden = false;
-  $("state").textContent = "In use";
-  $("busy-text").textContent = `${s.holders.join(", ")} is using this computer.`;
-  $("busy-note").textContent = s.asked ? "Waiting for an answer…" : s.note;
+function setControls() {
+  for (const b of document.querySelectorAll("[data-combo], [data-switch], #paste, #macros")) {
+    b.disabled = !controlling;
+  }
+}
+
+function showControl(s) {
+  if (controlling && !s.control) {  // control has just moved to someone else
+    mods = 0; buttons = 0; keys.clear();
+    if (locked()) document.exitPointerLock();
+  }
+  if (controlling !== s.control) { controlling = s.control; setControls(); }
+  $("control").hidden = s.control;
+  $("control-text").textContent = `${s.holder || "Someone else"} has control. `
+    + "Click the picture to point something out.";
+  $("control-note").textContent = s.asked ? "Waiting for an answer…" : s.note;
   $("ask").disabled = s.asked;
-  $("force").hidden = !s.admin;
+  $("take").hidden = !s.admin;
 }
 
 // Rebuilt only when the list changes, so a button is not replaced mid-click.
@@ -115,7 +137,7 @@ function showRequests(list) {
   $("requests").replaceChildren(...list.map((r) => {
     const box = document.createElement("div");
     const text = document.createElement("span");
-    text.textContent = `${r.name} is asking to join.`;
+    text.textContent = `${r.name} is asking for control.`;
     box.append(text);
     for (const [label, allow] of [["Allow", true], ["Decline", false]]) {
       const button = document.createElement("button");
@@ -127,15 +149,33 @@ function showRequests(list) {
   }));
 }
 
+// A flashing ring where someone without control clicked.
+function showPoint({ x, y, name }) {
+  const box = video.getBoundingClientRect(), outer = screen.getBoundingClientRect();
+  if (!video.naturalWidth) return;
+  const scale = Math.min(box.width / video.naturalWidth, box.height / video.naturalHeight);
+  const w = video.naturalWidth * scale, h = video.naturalHeight * scale;
+  const mark = document.createElement("div");
+  mark.className = "point";
+  mark.style.left = `${box.left - outer.left + (box.width - w) / 2 + x * w}px`;
+  mark.style.top = `${box.top - outer.top + (box.height - h) / 2 + y * h}px`;
+  const label = document.createElement("span");
+  label.textContent = name;
+  mark.append(label);
+  screen.append(mark);
+  setTimeout(() => mark.remove(), 3000);
+}
+
 $("ask").onclick = () => send({ t: "request" });
-$("force").onclick = () => send({ t: "join" });
+$("take").onclick = () => send({ t: "take" });
 // Clicks and keys on these boxes are for this page, not the computer.
-for (const panel of [$("busy"), $("requests")]) {
+for (const panel of [$("control"), $("requests")]) {
   for (const type of ["mousedown", "contextmenu", "wheel", "keydown", "keyup",
                       "touchstart", "touchmove", "touchend", "touchcancel"]) {
     panel.addEventListener(type, (e) => e.stopPropagation());
   }
 }
+setControls();
 
 function showStatus(s) {
   if (!s.online) { $("state").textContent = "No reply from the Pico"; return; }
@@ -157,6 +197,7 @@ async function refresh() {
     current = null;
     socket?.close();
     leave();
+    video.removeAttribute("src");
     $("state").textContent = "Choose a target";
   }
   if (!list.length) $("state").textContent = "No computers are available to you.";
@@ -248,6 +289,11 @@ const BUTTONS = [1, 4, 2, 8, 16];
 screen.addEventListener("mousedown", (e) => {
   e.preventDefault();
   screen.focus();
+  if (!controlling) {  // point it out instead of clicking
+    const at = position(e);
+    if (at) send({ t: "point", ...at });
+    return;
+  }
   if ($("relative").checked && !locked()) { screen.requestPointerLock(); return; }
   if (!$("relative").checked) pointer = position(e) ?? pointer;
   buttons |= BUTTONS[e.button] ?? 0;
@@ -280,7 +326,7 @@ for (const button of document.querySelectorAll("[data-combo]")) {
 }
 for (const button of document.querySelectorAll("[data-switch]")) {
   button.onclick = () => {
-    if (current && joined && confirm(`${button.textContent}: ${current}?`)) {
+    if (current && confirm(`${button.textContent}: ${current}?`)) {
       send({ t: "switch", name: button.dataset.switch });
     }
     screen.focus();
