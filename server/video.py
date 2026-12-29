@@ -16,6 +16,7 @@ class Video:
         self.binary = binary
         self.viewers = 0
         self.process = None
+        self.closed = False
         self._stop_task = None
         self._lock = asyncio.Lock()
 
@@ -42,6 +43,8 @@ class Video:
     async def acquire(self):
         """Register a viewer. Return (connector, base URL) for the stream."""
         async with self._lock:
+            if self.closed:
+                raise RuntimeError("this computer's settings changed")
             if self._stop_task:
                 self._stop_task.cancel()
                 self._stop_task = None
@@ -86,6 +89,8 @@ class Video:
                 await process.wait()
 
     async def close(self):
-        if self._stop_task:
-            self._stop_task.cancel()
-        await self._stop()
+        async with self._lock:
+            self.closed = True
+            if self._stop_task:
+                self._stop_task.cancel()
+            await self._stop()

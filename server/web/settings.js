@@ -1,0 +1,136 @@
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+const RESOLUTIONS = ["1920x1080", "1680x1050", "1280x1024", "1280x720", "1024x768", "800x600"];
+let devices = { video: [], serial: [] };
+let changed = false;
+
+async function request(url, options) {
+  const response = await fetch(url, options);
+  if (response.status === 401) location.href = "/login.html";
+  return response;
+}
+
+const say = (text) => { $("message").textContent = text; };
+const field = (box, name) => box.querySelector(`[data-field="${name}"]`);
+
+function fill(select, choices, value) {
+  select.replaceChildren(new Option("Choose…", ""), ...choices.map(
+    ([v, label]) => new Option(label, v)));
+  select.value = value;
+}
+
+function fillDevices(box, values) {
+  for (const kind of ["video", "serial"]) {
+    fill(field(box, kind), devices[kind].map(
+      (d) => [d.path, d.present ? d.label : `${d.label} (not plugged in)`]), values[kind]);
+  }
+}
+
+function addComputer(target) {
+  const box = $("computer").content.firstElementChild.cloneNode(true);
+  for (const name of ["name", "id", "fps"]) field(box, name).value = target[name];
+  const resolutions = [...new Set([...RESOLUTIONS, target.resolution])];
+  fill(field(box, "resolution"), resolutions.map((r) => [r, r]), target.resolution);
+  fillDevices(box, target);
+  // A preview shows what is saved, so it is only offered for saved computers.
+  const preview = box.querySelector("[data-preview]");
+  preview.hidden = !target.saved;
+  preview.onclick = () => {
+    const picture = box.querySelector("[data-picture]");
+    picture.hidden = false;
+    picture.src = `/api/${target.id}/snapshot?t=${Date.now()}`;
+  };
+  box.querySelector("[data-pico]").textContent =
+    !target.saved ? "" : target.online ? "Pico replying" : "No reply from the Pico";
+  box.querySelector("[data-remove]").onclick = () => {
+    if (!confirm(`Remove ${field(box, "name").value || "this computer"}?`)) return;
+    box.remove();
+    changed = true;
+    say("Press Save to apply.");
+  };
+  $("computers").append(box);
+}
+
+const boxes = () => [...$("computers").children];
+const read = (box) => Object.fromEntries(
+  ["id", "name", "video", "serial", "resolution", "fps"].map((n) => [n, field(box, n).value]));
+
+async function load() {
+  const response = await request("/api/settings");
+  if (!response.ok) { say("Could not load the settings."); return; }
+  const data = await response.json();
+  devices = data.devices;
+  $("computers").replaceChildren();
+  for (const target of data.targets) addComputer({ ...target, saved: true });
+  changed = false;
+}
+
+$("add").onclick = () => {
+  const used = new Set(boxes().map((b) => field(b, "id").value));
+  let n = 1;
+  while (used.has(`pc${n}`)) n++;
+  // Preselect devices that no other computer is using.
+  const free = (kind) => devices[kind].find(
+    (d) => d.present && !boxes().some((b) => field(b, kind).value === d.path))?.path ?? "";
+  addComputer({ id: `pc${n}`, name: `Computer ${n}`, video: free("video"),
+                serial: free("serial"), resolution: "1920x1080", fps: 60 });
+  changed = true;
+};
+
+// Refreshes the device lists without losing what has been typed.
+$("rescan").onclick = async () => {
+  const response = await request("/api/settings");
+  if (!response.ok) return;
+  devices = (await response.json()).devices;
+  for (const box of boxes()) fillDevices(box, read(box));
+  const count = (kind) => devices[kind].filter((d) => d.present).length;
+  say(`Found ${count("video")} capture and ${count("serial")} serial devices.`);
+};
+
+$("form").oninput = () => { changed = true; };
+$("form").onsubmit = async (e) => {
+  e.preventDefault();
+  say("Saving…");
+  const response = await request("/api/settings", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(boxes().map(read)),
+  });
+  if (!response.ok) { say(await response.text()); return; }
+  await load();
+  say("Saved.");
+};
+window.addEventListener("beforeunload", (e) => { if (changed) e.preventDefault(); });
+
+// -------------------------------------------------------------------- Update
+
+async function updateStatus() {
+  let info;
+  try {
+    info = await (await request("/api/update")).json();
+  } catch {
+    $("update-status").textContent = "Restarting… you will need to log in again.";
+    return;
+  }
+  const running = info.state === "running";
+  $("update-version").textContent = info.version;
+  $("update-repo").textContent = info.repo
+    ? `From ${info.repo}` : "No repository set. Edit /etc/multikvm/update.conf on the box.";
+  const when = info.time ? new Date(info.time * 1000).toLocaleString() : "";
+  $("update-status").textContent = running ? `${info.message}…`
+    : info.message ? `Last update (${when}): ${info.message}` : "";
+  $("update-start").disabled = running || !info.repo;
+}
+
+$("update-start").onclick = async () => {
+  if (!confirm("Update now? Anyone using the KVM will be disconnected.")) return;
+  $("update-start").disabled = true;
+  const response = await request("/api/update", { method: "POST" });
+  if (!response.ok) $("update-status").textContent = "Could not start. Log in again?";
+  else updateStatus();
+};
+
+load();
+updateStatus();
+setInterval(updateStatus, 3000);

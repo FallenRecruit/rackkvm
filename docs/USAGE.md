@@ -93,11 +93,17 @@ key enter
 
 Macros are stored unencrypted on the box. Do not put passwords in them.
 
-## Update
+## Settings
 
-**Update** shows the installed version and the result of the last update. **Update now**
-installs the newest version from your repository. It disconnects everyone, and you log in
-again afterwards. Setting it up is covered in the
+**Settings** (under **Menu** on a phone) has two parts.
+
+**Computers:** add, rename or remove computers and choose each one's capture device and serial
+adapter. Press **Save** to apply. Changing a computer's devices disconnects anyone viewing it;
+others are not affected. Removing all computers is allowed.
+
+**Update:** shows the installed version and the result of the last update. **Update now**
+installs the newest version from your repository. It disconnects everyone, and you log in again
+afterwards. Setting it up is covered in the
 [installation guide](INSTALL.md#update-from-the-web-page).
 
 ## Phone and tablet

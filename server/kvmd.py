@@ -8,6 +8,7 @@ import hmac
 import json
 import logging
 import os
+import re
 import secrets
 import ssl
 import sys
@@ -23,6 +24,7 @@ HERE = Path(__file__).resolve().parent
 # Installed, kvmproto.py sits next to this file; in the repository it is in tools/.
 sys.path.append(str(HERE.parent / "tools"))
 
+import devices  # noqa: E402
 import kvmproto as p  # noqa: E402
 from link import Link  # noqa: E402
 from video import Video  # noqa: E402
@@ -50,8 +52,114 @@ class Target:
     def __init__(self, config, run_dir, binary):
         self.id = config["id"]
         self.name = config.get("name", self.id)
+        self.config = {"id": self.id, "name": self.name, "video": config["video"],
+                       "serial": config["serial"],
+                       "resolution": config.get("resolution", "1920x1080"),
+                       "fps": config.get("fps", 60)}
         self.link = Link(config["serial"])
         self.video = Video(config, run_dir, binary)
+
+    def same_hardware(self, config):
+        return all(self.config[key] == config[key]
+                   for key in ("video", "serial", "resolution", "fps"))
+
+    async def close(self):
+        self.link.close()
+        await self.video.close()
+
+
+def check_targets(submitted, allowed):
+    """Validate the list from the settings page. Raises ValueError with a reason.
+
+    Device paths must be ones found on this box or already configured, so the page
+    cannot point the server at arbitrary files or network addresses.
+    """
+    if not isinstance(submitted, list) or len(submitted) > 32:
+        raise ValueError("Expected a list of at most 32 computers")
+    result, used = [], set()
+    for entry in submitted:
+        try:
+            target = {"id": str(entry["id"]), "name": str(entry["name"]).strip(),
+                      "video": str(entry["video"]), "serial": str(entry["serial"]),
+                      "resolution": str(entry["resolution"]), "fps": int(entry["fps"])}
+        except (KeyError, TypeError, ValueError):
+            raise ValueError("A computer is missing a setting")
+        name = target["name"] or target["id"]
+        if not re.fullmatch(r"[a-z0-9-]{1,20}", target["id"]):
+            raise ValueError(f"{name}: the ID needs 1-20 lower case letters, digits or dashes")
+        if not 0 < len(target["name"]) <= 40:
+            raise ValueError(f"{name}: the name needs 1-40 characters")
+        if not re.fullmatch(r"\d{3,4}x\d{3,4}", target["resolution"]):
+            raise ValueError(f"{name}: bad resolution")
+        if not 1 <= target["fps"] <= 120:
+            raise ValueError(f"{name}: frames per second must be 1-120")
+        for kind in ("video", "serial"):
+            if target[kind] not in allowed[kind]:
+                raise ValueError(f"{name}: choose a {kind} device")
+        for value in (("id", target["id"]), ("video", target["video"]),
+                      ("serial", target["serial"])):
+            if value in used:
+                raise ValueError(f"{name}: its {value[0]} is already used by another computer")
+            used.add(value)
+        result.append(target)
+    return result
+
+
+async def apply_targets(app, configs):
+    """Switch to a new list, leaving computers with unchanged hardware running."""
+    old, new, replaced = app["targets"], {}, []
+    for config in configs:
+        current = old.get(config["id"])
+        if current and current.same_hardware(config):
+            current.name = current.config["name"] = config["name"]
+            new[current.id] = current
+    for target_id, target in old.items():
+        if new.get(target_id) is not target:
+            replaced.append(target)
+    for target in replaced:
+        for ws, target_id in list(app["sockets"].items()):
+            if target_id == target.id:
+                await ws.close()
+        await target.close()
+    for config in configs:
+        if config["id"] not in new:
+            new[config["id"]] = Target(config, app["run_dir"], app["binary"])
+    old.clear()
+    old.update((config["id"], new[config["id"]]) for config in configs)
+
+
+def found_devices(app):
+    configured = [t.config for t in app["targets"].values()]
+    return {
+        "video": devices.video(app["dev_dir"], [c["video"] for c in configured]),
+        "serial": devices.serial(app["dev_dir"], [c["serial"] for c in configured]),
+    }
+
+
+async def get_settings(request):
+    return web.json_response({
+        "targets": [{**t.config, "online": t.link.status()["online"]}
+                    for t in request.app["targets"].values()],
+        "devices": found_devices(request.app),
+    })
+
+
+async def put_settings(request):
+    if not same_origin(request):
+        raise web.HTTPForbidden()
+    app = request.app
+    async with app["settings_lock"]:
+        allowed = {kind: {d["path"] for d in found} for kind, found in found_devices(app).items()}
+        try:
+            configs = check_targets(await request.json(), allowed)
+        except ValueError as error:
+            raise web.HTTPBadRequest(text=str(error))
+        temporary = app["targets_file"].with_suffix(".tmp")
+        temporary.write_text(json.dumps(configs, indent=2), encoding="utf-8")
+        temporary.replace(app["targets_file"])
+        await apply_targets(app, configs)
+    log.info("settings saved by %s: %d computers", request.remote, len(configs))
+    return web.json_response({})
 
 
 def same_origin(request):
@@ -67,8 +175,9 @@ def logged_in(request):
 @web.middleware
 async def require_login(request, handler):
     public = request.path in ("/login", "/login.html", "/style.css")
+    page = request.path == "/" or request.path.endswith(".html")
     if not public and not logged_in(request):
-        if request.path == "/":
+        if page:
             raise web.HTTPFound("/login.html")
         raise web.HTTPUnauthorized()
     response = await handler(request)
@@ -253,7 +362,7 @@ async def websocket(request):
         raise web.HTTPForbidden()
     ws = web.WebSocketResponse(heartbeat=5, max_msg_size=1024)
     await ws.prepare(request)
-    request.app["sockets"].add(ws)
+    request.app["sockets"][ws] = target.id
     held, last_heard = False, time.monotonic()
 
     async def watch():
@@ -290,7 +399,7 @@ async def websocket(request):
     finally:
         watcher.cancel()
         target.link.send(p.encode(p.MSG_RELEASE_ALL))
-        request.app["sockets"].discard(ws)
+        request.app["sockets"].pop(ws, None)
     return ws
 
 
@@ -299,14 +408,13 @@ async def index(request):
 
 
 async def on_shutdown(app):
-    for ws in set(app["sockets"]):
+    for ws in list(app["sockets"]):
         await ws.close()
 
 
 async def on_cleanup(app):
     for target in app["targets"].values():
-        target.link.close()
-        await target.video.close()
+        await target.close()
 
 
 def make_app(config, password):
@@ -322,12 +430,23 @@ def make_app(config, password):
         "request": Path(config.get("state_dir", "/var/lib/multikvm")) / "update-request",
         "version": Path(config.get("version_file", HERE / "version")),
     }
-    app["sockets"] = set()
+    app["sockets"] = {}
+    app["settings_lock"] = asyncio.Lock()
     app["login_lock"] = asyncio.Lock()
-    app["targets"] = {t["id"]: Target(t, run_dir, binary) for t in config["target"]}
+    app["run_dir"], app["binary"] = run_dir, binary
+    app["dev_dir"] = config.get("dev_dir", "/dev")
+    # Saved by the settings page; once it exists it replaces config.toml's list.
+    app["targets_file"] = Path(config.get("state_dir", "/var/lib/multikvm")) / "targets.json"
+    try:
+        configs = json.loads(app["targets_file"].read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        configs = config.get("target", [])
+    app["targets"] = {t["id"]: Target(t, run_dir, binary) for t in configs}
     app.router.add_get("/", index)
     app.router.add_post("/login", login)
     app.router.add_get("/api/targets", targets)
+    app.router.add_get("/api/settings", get_settings)
+    app.router.add_put("/api/settings", put_settings)
     app.router.add_get("/api/{id}/stream", stream)
     app.router.add_get("/api/{id}/ws", websocket)
     app.router.add_get("/api/{id}/snapshot", snapshot)

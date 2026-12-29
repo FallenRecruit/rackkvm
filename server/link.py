@@ -71,6 +71,9 @@ class Link:
                     opened = serial.serial_for_url(self.port, BAUD, timeout=0.05,
                                                    write_timeout=0.1)
                     with self._lock:
+                        if not self._running:  # closed while opening
+                            opened.close()
+                            return
                         self._serial = opened
                     buf.clear()
                 except (OSError, serial.SerialException):

@@ -25,7 +25,7 @@ const MODS = {
 };
 const COMBOS = { "ctrl+alt+del": [5, [0x4c]], "win": [8, []], "alt+tab": [4, [0x2b]] };
 
-let current = null, socket = null;
+let current = null, socket = null, dropped = false;
 let mods = 0, buttons = 0;
 const keys = new Set();
 let pointer = { x: 0.5, y: 0.5 }, moved = false, rel = { x: 0, y: 0 };
@@ -44,9 +44,15 @@ function connect() {
   const id = current;
   socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/${id}/ws`);
   socket.onmessage = (event) => showStatus(JSON.parse(event.data));
+  socket.onopen = () => {
+    // After a dropped connection the picture has stopped too, so load it again.
+    if (dropped) video.src = `/api/${id}/stream?t=${Date.now()}`;
+    dropped = false;
+  };
   socket.onclose = () => {
     if (current !== id) return;
     $("state").textContent = "Disconnected, retrying…";
+    dropped = true;
     setTimeout(() => { if (current === id) connect(); }, 1000);
   };
 }
@@ -56,6 +62,7 @@ function select(id) {
   releaseAll();
   const old = socket;
   current = id;
+  dropped = false;
   if (old) old.close();
   connect();
   video.src = `/api/${id}/stream?t=${Date.now()}`;
@@ -75,15 +82,26 @@ function showStatus(s) {
 async function refresh() {
   const response = await fetch("/api/targets");
   if (response.status === 401) { location.href = "/login.html"; return; }
-  for (const t of await response.json()) {
+  const list = await response.json();
+  for (const b of [...$("targets").children]) {
+    if (!list.some((t) => t.id === b.dataset.id)) b.remove();  // removed in settings
+  }
+  if (current && !list.some((t) => t.id === current)) {  // the one being viewed was removed
+    current = null;
+    socket?.close();
+    video.removeAttribute("src");
+    $("state").textContent = "Choose a target";
+  }
+  if (!list.length) $("state").textContent = "No computers yet. Add one in Settings.";
+  for (const t of list) {
     let button = document.querySelector(`nav [data-id="${CSS.escape(t.id)}"]`);
     if (!button) {
       button = document.createElement("button");
       button.dataset.id = t.id;
-      button.textContent = t.name;
       button.onclick = () => select(t.id);
       $("targets").append(button);
     }
+    button.textContent = t.name;
     button.classList.toggle("on", t.power === "on");
     button.classList.toggle("blink", t.power === "blink");
   }

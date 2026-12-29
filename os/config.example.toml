@@ -4,11 +4,4 @@ port = 443
 cert = "/etc/multikvm/cert.pem"
 key = "/etc/multikvm/key.pem"
 
-# One block per target. Run `multikvm-devices` to find the paths.
-[[target]]
-id = "pc1"                 # letters, digits and dashes
-name = "Desktop"
-video = "/dev/v4l/by-path/CHANGE-ME-video-index0"
-serial = "/dev/serial/by-path/CHANGE-ME"
-resolution = "1920x1080"
-fps = 60
+# Add computers on the Settings page of the web interface.

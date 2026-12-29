@@ -25,7 +25,7 @@
     <button id="screenshot">Screenshot</button>
     <button id="stop" hidden>Stop typing</button>
     <button id="fullscreen">Fullscreen</button>
-    <button id="update">Update</button>
+    <a class="button" href="/settings.html">Settings</a>
     <button data-switch="power">Power</button>
     <button data-switch="reset">Reset</button>
     <button data-switch="forceoff">Force off</button>
@@ -85,16 +85,6 @@
       <button>Save</button>
     </div>
   </form>
-</dialog>
-<dialog id="update-dialog">
-  <h2>Update MultiKVM</h2>
-  <p>Installed: <code id="update-version"></code></p>
-  <p class="hint" id="update-repo"></p>
-  <p id="update-status" role="status"></p>
-  <div class="row">
-    <button type="button" id="update-close">Close</button>
-    <button type="button" id="update-start">Update now</button>
-  </div>
 </dialog>
 <!-- Holds the phone's on-screen keyboard open. -->
 <textarea id="typing" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-label="Type on the target"></textarea>

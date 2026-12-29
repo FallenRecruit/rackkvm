@@ -52,12 +52,7 @@ fi
 systemctl daemon-reload
 systemctl enable multikvm
 systemctl enable --now multikvm-update.path
-if grep -q CHANGE-ME /etc/multikvm/config.toml; then
-    echo
-    echo "Next: run multikvm-devices, edit /etc/multikvm/config.toml, then"
-    echo "      sudo systemctl start multikvm"
-else
-    systemctl restart multikvm
-    port=$(sed -n 's/^port *= *\([0-9]*\).*/\1/p' /etc/multikvm/config.toml)
-    echo "Running: https://$(hostname -I | cut -d' ' -f1):${port:-443}"
-fi
+systemctl restart multikvm
+port=$(sed -n 's/^port *= *\([0-9]*\).*/\1/p' /etc/multikvm/config.toml)
+echo "Running: https://$(hostname -I | cut -d' ' -f1):${port:-443}"
+echo "Add your computers on the Settings page."

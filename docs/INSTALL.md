@@ -148,23 +148,26 @@ or more). It is safe to run again.
 
 ## 7. Configure the targets
 
-The remaining commands need root: stay in the `su -` shell, or use `sudo`.
+Open `https://<box-ip>`, accept the certificate warning and log in. Include `https://`: nothing
+listens on plain port 80. Then choose **Settings**.
 
-With **only one target's** capture device and CP2102 plugged in, run:
+1. Plug in **only one target's** capture device and CP2102.
+2. Press **Rescan devices**, then **Add computer**. The new entry picks the unused devices.
+3. Set its name, then **Save**. Changes apply at once, with no restart.
+4. Check that it says **Pico replying** and that **Show picture** shows the target. The first
+   picture can be blank while the capture starts; press it again.
+5. Repeat for each target.
 
-```sh
-multikvm-devices
-```
+Devices are remembered by **physical USB port**, so keep each target's cables in the same ports
+afterwards.
 
-It prints the stable path of each device. Put them in the config file:
-
-```sh
-nano /etc/multikvm/config.toml
-```
+The page saves to `/var/lib/multikvm/targets.json`. Once that file exists it replaces any
+`[[target]]` blocks in `config.toml`. To set targets by hand instead, run `multikvm-devices` for
+the device paths, add blocks like this to `config.toml`, and run `systemctl restart multikvm`:
 
 ```toml
 [[target]]
-id = "pc1"                 # short and unique: letters, digits, dashes
+id = "pc1"                 # short and unique: lower case letters, digits, dashes
 name = "Desktop"           # shown on the web page
 video = "/dev/v4l/by-path/...-video-index0"
 serial = "/dev/serial/by-path/..."
@@ -172,28 +175,16 @@ resolution = "1920x1080"
 fps = 60
 ```
 
-Add one `[[target]]` block per computer, plugging in and noting one pair at a time. The paths
-follow the **physical USB port**, so keep each target's cables in the same ports afterwards.
-
-Start it, or restart after any change:
-
-```sh
-systemctl restart multikvm
-```
-
-Open `https://<box-ip>`, accept the certificate warning and log in. Include `https://`: nothing
-listens on plain port 80.
-
 ### Other settings
 
-These go above the first `[[target]]` block.
+These are in `/etc/multikvm/config.toml`, above any `[[target]]` block. Restart after a change.
 
 | Setting | Default | Meaning |
 |---|---|---|
 | `host` | `127.0.0.1` | Address to listen on. The example config uses `0.0.0.0` (the whole network). |
 | `port` | `443` | Web port. Installs made before 443 became the default keep 8443 until you change it here. |
 | `cert`, `key` | none | HTTPS certificate and key. Required for any `host` other than `127.0.0.1`. |
-| `state_dir` | `/var/lib/multikvm` | Where macros are saved |
+| `state_dir` | `/var/lib/multikvm` | Where macros and the Settings page's targets are saved |
 
 ### Security
 
@@ -205,7 +196,7 @@ as WireGuard or Tailscale.
 
 ### Update from the web page
 
-The **Update** button fetches the newest version from a Git repository and installs it.
+**Update now** on the Settings page fetches the newest version from a Git repository and installs it.
 
 > Whoever can push to that repository can run anything on the box as root. Use your own
 > repository and protect the account with two-factor login.
@@ -243,7 +234,7 @@ ssh -T git@github.com          # once: check the fingerprint against GitHub's, t
 REPO=git@github.com:<you>/MultiKVM.git
 ```
 
-From then on: commit, push, and choose **Update** on the web page. If the new version does not
+From then on: commit, push, and choose **Update now** on the Settings page. If the new version does not
 start, the box reinstalls the previous one. This needs an earlier update or an install from a
 Git clone to go back to. Details are in `journalctl -u multikvm-update`.
 
@@ -252,7 +243,7 @@ The button updates the KVM box only, not the Pico firmware or Debian itself.
 ### Update by hand
 
 Copy the new files to the box and run `install.sh` again. Your config, password,
-certificate and macros are kept. The service restarts, so log in again.
+certificate, targets and macros are kept. The service restarts, so log in again.
 
 **Change the password:**
 
@@ -293,4 +284,4 @@ journalctl -u multikvm -e
 | No video | HDMI connected and target awake, `video` path ends in `-video-index0`, capture device on USB 3. `v4l2-ctl -d <video path> --list-formats-ext` should list MJPG at your resolution and frame rate. |
 | Target will not power on | Switch PC817 orientation. Try the case button. Check the Pico has 5 V with the target off. |
 | Power light always off | Light PC817 orientation and LED+/LED- polarity. |
-| Wrong target's video or control | Cables moved to different USB ports. Run `multikvm-devices` again. |
+| Wrong target's video or control | Cables moved to different USB ports. Choose the devices again on the Settings page. |

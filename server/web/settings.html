@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MultiKVM settings</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="settings">
+<header>
+  <a class="button" href="/">← Back</a>
+  <strong>Settings</strong>
+</header>
+<main>
+  <h2>Computers</h2>
+  <p class="hint">To tell devices apart, plug in one computer's capture device and serial adapter,
+    press Rescan, and add it. Then plug in the next. Devices are remembered by USB port.</p>
+  <form id="form">
+    <div id="computers"></div>
+    <div class="actions">
+      <button type="button" id="add">Add computer</button>
+      <button type="button" id="rescan">Rescan devices</button>
+      <button id="save">Save</button>
+      <span id="message" role="status"></span>
+    </div>
+  </form>
+
+  <h2>Update</h2>
+  <p>Installed: <code id="update-version"></code></p>
+  <p class="hint" id="update-repo"></p>
+  <p id="update-status" role="status"></p>
+  <div class="actions">
+    <button type="button" id="update-start" disabled>Update now</button>
+  </div>
+</main>
+
+<template id="computer">
+  <fieldset>
+    <label>Name <input data-field="name" maxlength="40" required></label>
+    <label>ID (short and unique) <input data-field="id" maxlength="20" pattern="[a-z0-9\-]+" required></label>
+    <label>Video capture device <select data-field="video" required></select></label>
+    <label>Serial adapter (to the Pico) <select data-field="serial" required></select></label>
+    <label>Resolution <select data-field="resolution"></select></label>
+    <label>Frames per second <input data-field="fps" type="number" min="1" max="120" required></label>
+    <div class="actions">
+      <span data-pico></span>
+      <button type="button" data-preview>Show picture</button>
+      <button type="button" data-remove>Remove</button>
+    </div>
+    <img data-picture alt="Picture from this computer" hidden>
+  </fieldset>
+</template>
+<script src="/settings.js"></script>
+</body>
+</html>
