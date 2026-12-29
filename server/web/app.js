@@ -92,7 +92,7 @@ async function refresh() {
     video.removeAttribute("src");
     $("state").textContent = "Choose a target";
   }
-  if (!list.length) $("state").textContent = "No computers yet. Add one in Settings.";
+  if (!list.length) $("state").textContent = "No computers are available to you.";
   for (const t of list) {
     let button = document.querySelector(`nav [data-id="${CSS.escape(t.id)}"]`);
     if (!button) {

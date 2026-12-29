@@ -1,0 +1,328 @@
+"""Web routes for signing in, first-run setup, password reset and administration."""
+import asyncio
+import functools
+import logging
+import secrets
+import smtplib
+import time
+from urllib.parse import urlsplit
+
+from aiohttp import web
+
+import mailer
+from users import check_password, clean_email, load, save_private
+
+log = logging.getLogger("kvmd")
+COOKIE = "multikvm"
+SESSION_SECONDS = 12 * 3600
+INVITE_SECONDS = 72 * 3600
+RESET_SECONDS = 3600
+PUBLIC = {"/login", "/login.html", "/setup.html", "/forgot.html", "/reset.html",
+          "/style.css", "/account.js", "/api/setup", "/api/forgot", "/api/reset"}
+ADMIN_PAGES = {"/settings.html", "/admin.html"}
+
+
+def same_origin(request):
+    origin = request.headers.get("Origin")
+    return origin is not None and urlsplit(origin).netloc == request.host
+
+
+def current_email(request):
+    """The signed-in user's address, or None. Removed users stop matching at once."""
+    expiry, email = request.app["sessions"].get(request.cookies.get(COOKIE), (0, None))
+    return email if expiry > time.time() and request.app["users"].get(email) else None
+
+
+def logged_in(request):
+    return current_email(request) is not None
+
+
+def is_admin(request):
+    email = current_email(request)
+    return email is not None and request.app["users"].get(email)["admin"]
+
+
+def can_use(request, computer):
+    return request.app["users"].can_use(current_email(request), computer)
+
+
+def admin_only(handler):
+    @functools.wraps(handler)
+    async def checked(request):
+        if not is_admin(request):
+            raise web.HTTPForbidden(text="Only an administrator can do that")
+        return await handler(request)
+    return checked
+
+
+@web.middleware
+async def require_login(request, handler):
+    page = request.path == "/" or request.path.endswith(".html")
+    if request.path not in PUBLIC:
+        if not logged_in(request):
+            if page:
+                raise web.HTTPFound("/login.html")
+            raise web.HTTPUnauthorized()
+        if request.path in ADMIN_PAGES and not is_admin(request):
+            raise web.HTTPFound("/")
+    response = await handler(request)
+    if not response.prepared:
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "same-origin"
+    return response
+
+
+def end_sessions(app, email):
+    for token, (_, owner) in list(app["sessions"].items()):
+        if owner == email:
+            del app["sessions"][token]
+
+
+def start_session(request, response, email):
+    token = secrets.token_urlsafe(32)
+    request.app["sessions"][token] = (time.time() + SESSION_SECONDS, email)
+    response.set_cookie(COOKIE, token, max_age=SESSION_SECONDS, httponly=True,
+                        samesite="Strict", secure=request.secure)
+
+
+async def body(request):
+    """The JSON object sent by our own pages."""
+    if not same_origin(request):
+        raise web.HTTPForbidden()
+    try:
+        data = await request.json()
+    except ValueError:
+        data = None
+    if not isinstance(data, dict):
+        raise web.HTTPBadRequest()
+    return data
+
+
+# ------------------------------------------------------------------ Signing in
+
+async def login(request):
+    if not same_origin(request):
+        raise web.HTTPForbidden()
+    form = await request.post()
+    email = str(form.get("email", "")).strip().lower()
+    async with request.app["login_lock"]:  # one guess at a time
+        ok = request.app["users"].verify(email, str(form.get("password", "")))
+        if not ok:
+            await asyncio.sleep(1)
+    if not ok:
+        raise web.HTTPFound("/login.html?failed")
+    response = web.HTTPFound("/")
+    start_session(request, response, email)
+    raise response
+
+
+async def logout(request):
+    if not same_origin(request):
+        raise web.HTTPForbidden()
+    request.app["sessions"].pop(request.cookies.get(COOKIE), None)
+    return web.json_response({})
+
+
+async def me(request):
+    email = current_email(request)
+    user = request.app["users"].get(email)
+    return web.json_response({"email": email, "first": user["first"],
+                              "last": user["last"], "admin": user["admin"]})
+
+
+async def setup_needed(request):
+    return web.json_response({"needed": not request.app["users"].all})
+
+
+async def setup(request):
+    """Create the first administrator, proven by the password chosen at install."""
+    data = await body(request)
+    app = request.app
+    async with app["login_lock"]:
+        if app["users"].all:
+            raise web.HTTPForbidden(text="Setup has already been done")
+        if not check_password(str(data.get("shared", "")), app["password"]):
+            await asyncio.sleep(1)
+            raise web.HTTPForbidden(text="That is not the install password")
+        try:
+            if not data.get("password"):
+                raise ValueError("Choose a password")
+            email = app["users"].add(data.get("email", ""), data.get("first", ""),
+                                     data.get("last", ""), True, data["password"])
+        except ValueError as error:
+            raise web.HTTPBadRequest(text=str(error))
+    response = web.json_response({})
+    start_session(request, response, email)
+    return response
+
+
+# -------------------------------------------------------------- Password links
+
+async def send_mail(app, to, subject, text):
+    """Returns why it failed, or None."""
+    settings = load(app["mail_file"])
+    if not settings:
+        return "Email is not set up yet"
+    try:
+        await asyncio.to_thread(mailer.send, settings, to, subject, text)
+    except (OSError, smtplib.SMTPException, ValueError) as error:
+        log.error("could not send mail: %s", error)
+        return f"Could not send the email: {error}"
+
+
+def password_link(app, email, seconds, base):
+    # In the fragment, so the code never appears in a request or a server log.
+    return f"{base}/reset.html#{app['users'].new_token(email, seconds)}"
+
+
+async def forgot(request):
+    """Answers the same whether or not the address has an account."""
+    data = await body(request)
+    app = request.app
+    email = str(data.get("email", "")).strip().lower()
+    # The configured address, never the request's Host header, which can be forged.
+    base = load(app["mail_file"]).get("url")
+    now = time.monotonic()
+    if base and app["users"].get(email) and now - app["reset_sent"].get(email, -60) >= 60:
+        app["reset_sent"][email] = now
+        link = password_link(app, email, RESET_SECONDS, base)
+        task = asyncio.create_task(send_mail(
+            app, email, "Reset your MultiKVM password",
+            f"Open this link within an hour to choose a new password:\n\n{link}\n\n"
+            "If you did not ask for this, ignore this email."))
+        app["tasks"].add(task)
+        task.add_done_callback(app["tasks"].discard)
+    return web.json_response({})
+
+
+async def reset(request):
+    data = await body(request)
+    try:
+        email = request.app["users"].set_password(data.get("token", ""),
+                                                  data.get("password", ""))
+    except ValueError as error:
+        raise web.HTTPBadRequest(text=str(error))
+    end_sessions(request.app, email)
+    log.info("password set for %s", email)
+    return web.json_response({})
+
+
+# -------------------------------------------------------------- Administration
+
+async def invite(request, email):
+    """Email a link to choose a password; hand it to the admin if that fails."""
+    app = request.app
+    base = load(app["mail_file"]).get("url") or request.headers["Origin"]
+    link = password_link(app, email, INVITE_SECONDS, base)
+    error = await send_mail(app, email, "Your MultiKVM account",
+                            f"An account has been made for you. Open this link within three "
+                            f"days to choose your password:\n\n{link}\n")
+    return web.json_response({"error": error, "link": link} if error else {})
+
+
+@admin_only
+async def list_users(request):
+    return web.json_response([
+        {"email": email, "first": u["first"], "last": u["last"], "admin": u["admin"],
+         "invited": not u["password"], "computers": u.get("computers", [])}
+        for email, u in sorted(request.app["users"].all.items())])
+
+
+@admin_only
+async def add_user(request):
+    data = await body(request)
+    try:
+        email = request.app["users"].add(data.get("email", ""), data.get("first", ""),
+                                         data.get("last", ""), data.get("admin") is True)
+    except ValueError as error:
+        raise web.HTTPBadRequest(text=str(error))
+    log.info("user %s added by %s", email, current_email(request))
+    return await invite(request, email)
+
+
+@admin_only
+async def send_link(request):
+    await body(request)
+    email = request.match_info["email"]
+    if not request.app["users"].get(email):
+        raise web.HTTPNotFound()
+    return await invite(request, email)
+
+
+@admin_only
+async def set_computers(request):
+    data = await body(request)
+    wanted = data.get("computers")
+    targets = request.app["targets"]
+    if not isinstance(wanted, list) or not all(isinstance(c, str) and c in targets for c in wanted):
+        raise web.HTTPBadRequest(text="Unknown computer. Reload the page.")
+    email = request.match_info["email"]
+    try:
+        request.app["users"].set_computers(email, wanted)
+    except ValueError as error:
+        raise web.HTTPBadRequest(text=str(error))
+    log.info("%s may now use %s, set by %s", email, wanted, current_email(request))
+    return web.json_response({})
+
+
+@admin_only
+async def remove_user(request):
+    if not same_origin(request):
+        raise web.HTTPForbidden()
+    email = request.match_info["email"]
+    if email == current_email(request):
+        raise web.HTTPBadRequest(text="You cannot remove your own account")
+    try:
+        request.app["users"].remove(email)
+    except ValueError as error:
+        raise web.HTTPBadRequest(text=str(error))
+    end_sessions(request.app, email)
+    log.info("user %s removed by %s", email, current_email(request))
+    return web.json_response({})
+
+
+@admin_only
+async def get_mail(request):
+    settings = load(request.app["mail_file"])
+    saved = bool(settings.pop("password", ""))
+    return web.json_response({**settings, "has_password": saved})
+
+
+@admin_only
+async def put_mail(request):
+    data = await body(request)
+    path = request.app["mail_file"]
+    try:
+        save_private(path, mailer.check_settings(data, load(path)))
+    except ValueError as error:
+        raise web.HTTPBadRequest(text=str(error))
+    log.info("email settings saved by %s", current_email(request))
+    return web.json_response({})
+
+
+@admin_only
+async def test_mail(request):
+    """Send to the signed-in administrator only."""
+    await body(request)
+    to = clean_email(current_email(request))
+    error = await send_mail(request.app, to, "MultiKVM test email", "Email is working.\n")
+    return web.json_response({"error": error, "to": to})
+
+
+def add_routes(router):
+    router.add_post("/login", login)
+    router.add_post("/api/logout", logout)
+    router.add_get("/api/me", me)
+    router.add_get("/api/setup", setup_needed)
+    router.add_post("/api/setup", setup)
+    router.add_post("/api/forgot", forgot)
+    router.add_post("/api/reset", reset)
+    router.add_get("/api/users", list_users)
+    router.add_post("/api/users", add_user)
+    router.add_post("/api/users/{email}/link", send_link)
+    router.add_put("/api/users/{email}/computers", set_computers)
+    router.add_delete("/api/users/{email}", remove_user)
+    router.add_get("/api/mail", get_mail)
+    router.add_put("/api/mail", put_mail)
+    router.add_post("/api/mail/test", test_mail)

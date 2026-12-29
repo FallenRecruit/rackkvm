@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MultiKVM admin</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="settings">
+<header>
+  <a class="button" href="/">← Back</a>
+  <h1>Admin</h1>
+  <a class="button" href="/settings.html">Settings</a>
+  <span class="brand">MultiKVM</span>
+</header>
+<main>
+  <section>
+  <h2>Users</h2>
+  <div class="card">
+    <ul class="userlist" id="users"></ul>
+    <form id="add" class="form-grid">
+      <label>First name <input name="first" maxlength="40" required autocomplete="off"></label>
+      <label>Last name <input name="last" maxlength="40" required autocomplete="off"></label>
+      <label>Email <input name="email" type="email" required autocomplete="off"></label>
+      <label class="check"><input type="checkbox" name="admin"> Administrator</label>
+      <div class="actions">
+        <button class="primary">Add user</button>
+        <span id="user-message" role="status"></span>
+      </div>
+    </form>
+    <div id="link-box" hidden>
+      <p class="hint">Give this link to the user. It works once, for three days.</p>
+      <input id="link" readonly>
+    </div>
+  </div>
+  </section>
+
+  <section>
+  <h2>Email</h2>
+  <p class="hint">Used for invitations and forgotten passwords.</p>
+  <form id="mail" class="card form-grid">
+    <label>Mail server <input name="host" required></label>
+    <label>Security <select name="security">
+      <option value="starttls">STARTTLS (port 587)</option>
+      <option value="tls">TLS (port 465)</option>
+      <option value="none">None (port 25, not encrypted)</option>
+    </select></label>
+    <label>Port <input name="port" type="number" min="1" max="65535" placeholder="Default"></label>
+    <label>Send from <input name="sender" type="email" required></label>
+    <label>Username (blank if not needed) <input name="username" autocomplete="off"></label>
+    <label>Password <input name="password" type="password" autocomplete="new-password"></label>
+    <label>Web address of this KVM (used in emailed links) <input name="url" type="url" required></label>
+    <div class="actions">
+      <button class="primary">Save</button>
+      <button type="button" id="test">Send test email</button>
+      <span id="mail-message" role="status"></span>
+    </div>
+  </form>
+  </section>
+</main>
+<script src="/admin.js"></script>
+</body>
+</html>

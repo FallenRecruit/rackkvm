@@ -178,3 +178,14 @@ $("macro-form").onsubmit = async (e) => {
     $("macro-error").textContent = error.message;
   }
 };
+
+// ---------------------------------------------------------------- Account
+
+fetch("/api/me").then((r) => r.ok ? r.json() : null).then((user) => {
+  for (const link of document.querySelectorAll("[data-admin]")) link.hidden = !user?.admin;
+});
+
+$("logout").onclick = async () => {
+  await fetch("/api/logout", { method: "POST" });
+  location.href = "/login.html";
+};

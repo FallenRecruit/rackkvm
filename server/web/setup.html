@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MultiKVM setup</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="login">
+<form class="card" id="setup">
+  <h1 class="brand">MultiKVM</h1>
+  <p>Create the first administrator</p>
+  <label>Install password <input type="password" name="shared" required autofocus></label>
+  <label>First name <input name="first" maxlength="40" autocomplete="given-name" required></label>
+  <label>Last name <input name="last" maxlength="40" autocomplete="family-name" required></label>
+  <label>Email <input type="email" name="email" autocomplete="username" required></label>
+  <label>New password <input type="password" name="password" minlength="8" autocomplete="new-password" required></label>
+  <p role="status" id="message"></p>
+  <button class="primary">Create account</button>
+</form>
+<script src="/account.js"></script>
+</body>
+</html>

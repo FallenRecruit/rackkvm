@@ -10,8 +10,12 @@
 <form class="card" method="post" action="/login">
   <h1 class="brand">MultiKVM</h1>
   <p>Sign in to control your computers</p>
-  <label>Password <input type="password" name="password" required autofocus></label>
+  <label>Email <input type="email" name="email" autocomplete="username" required autofocus></label>
+  <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
+  <p role="status" id="message"></p>
   <button class="primary">Log in</button>
+  <a href="/forgot.html">Forgot your password?</a>
 </form>
+<script src="/account.js"></script>
 </body>
 </html>

@@ -143,13 +143,14 @@ sh /home/<user>/MultiKVM/os/install.sh
 ```
 
 The script installs uStreamer and the Python libraries from Debian, creates a `multikvm`
-service user, makes a self-signed certificate and asks for a web login password (8 characters
-or more). It is safe to run again.
+service user, makes a self-signed certificate and asks for an install password (8 characters
+or more), which you use once to create the first administrator. It is safe to run again.
 
 ## 7. Configure the targets
 
 Open `https://<box-ip>`, accept the certificate warning and log in. Include `https://`: nothing
-listens on plain port 80. Then choose **Settings**.
+listens on plain port 80. The first time, enter the install password and create your administrator
+account. Then choose **Settings**. Add other users and set up email on the **Admin** page.
 
 1. Plug in **only one target's** capture device and CP2102.
 2. Press **Rescan devices**, then **Add computer**. The new entry picks the unused devices.
@@ -188,8 +189,8 @@ These are in `/etc/multikvm/config.toml`, above any `[[target]]` block. Restart 
 
 ### Security
 
-Anyone who logs in has keyboard, screen and power control of every target. Use a strong
-password and do **not** forward the port from the internet. For remote access, use a VPN such
+Anyone who logs in has keyboard, screen and power control of every target. Use strong
+passwords and do **not** forward the port from the internet. For remote access, use a VPN such
 as WireGuard or Tailscale.
 
 ## 8. Updating and removing
@@ -245,10 +246,14 @@ The button updates the KVM box only, not the Pico firmware or Debian itself.
 Copy the new files to the box and run `install.sh` again. Your config, password,
 certificate, targets and macros are kept. The service restarts, so log in again.
 
-**Change the password:**
+**Change your password:** use **Forgot your password?**, or **Send password link** on the Admin page.
+
+**Locked out with no working email:** remove all accounts, then create the first administrator again
+with the install password. To change the install password too, run the second command.
 
 ```sh
-python3 /opt/multikvm/kvmd.py --set-password
+rm /var/lib/multikvm/users.json
+python3 /opt/multikvm/kvmd.py --set-password   # only if you have forgotten it
 systemctl restart multikvm
 ```
 

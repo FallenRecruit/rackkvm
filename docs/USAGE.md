@@ -1,6 +1,10 @@
 # Usage
 
-Open `https://<box-ip>` and log in. A login lasts 12 hours, or until the service restarts.
+Open `https://<box-ip>` and log in with your email address and password. A login lasts 12 hours,
+or until you sign out or the service restarts.
+
+**Forgot your password?** on the login page emails you a link that works once, for an hour. It needs
+email to be set up (see below).
 
 ## Choosing a target
 
@@ -92,6 +96,28 @@ key enter
 ```
 
 Macros are stored unencrypted on the box. Do not put passwords in them.
+
+## Accounts
+
+There are two kinds of user. **Users** can view and control only the computers ticked for them,
+including their power buttons, and use the shared macros. **Administrators** can use every computer
+and also get **Settings** and **Admin**.
+
+**First time:** the login page asks for the install password, then creates the first administrator.
+The install password is not used after that.
+
+**Admin page:**
+
+- **Users:** add someone by first name, last name and email. They get a link, valid for three days,
+  to choose their password. If email is not set up, or sending fails, the link is shown so you can
+  pass it on. **Send password link** sends a new one. **Remove** signs them out at once.
+  A new user has no computers: tick the ones they may use under their name. Changes apply at once,
+  and unticking one disconnects them from it.
+- **Email:** your mail server, port, security, login, the sender address, and the web address people
+  use to reach the KVM (emailed links start with it). Press **Save**, then **Send test email**,
+  which goes to your own address.
+
+The mail password is stored on the box in a file only the service can read, not encrypted.
 
 ## Settings
 

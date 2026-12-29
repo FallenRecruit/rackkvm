@@ -3,19 +3,15 @@
 import argparse
 import asyncio
 import getpass
-import hashlib
-import hmac
 import json
 import logging
 import os
 import re
-import secrets
 import ssl
 import sys
 import time
 import tomllib
 from pathlib import Path
-from urllib.parse import urlsplit
 
 import aiohttp
 from aiohttp import web
@@ -24,28 +20,18 @@ HERE = Path(__file__).resolve().parent
 # Installed, kvmproto.py sits next to this file; in the repository it is in tools/.
 sys.path.append(str(HERE.parent / "tools"))
 
+import accounts  # noqa: E402
 import devices  # noqa: E402
 import kvmproto as p  # noqa: E402
+from accounts import admin_only, can_use, logged_in, require_login, same_origin  # noqa: E402
 from link import Link  # noqa: E402
+from users import Users, hash_password  # noqa: E402
 from video import Video  # noqa: E402
 
 log = logging.getLogger("kvmd")
-COOKIE = "multikvm"
-SESSION_SECONDS = 12 * 3600
 # Drop all held keys if a browser holding some goes silent this long.
 HELD_TIMEOUT = 1.0
 SWITCHES = {"power": (0, 200), "reset": (1, 200), "forceoff": (0, 5000)}
-
-
-def hash_password(password, salt=None):
-    salt = salt or secrets.token_bytes(16)
-    digest = hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=1)
-    return f"{salt.hex()}:{digest.hex()}"
-
-
-def check_password(password, stored):
-    salt = bytes.fromhex(stored.split(":")[0])
-    return hmac.compare_digest(hash_password(password, salt), stored)
 
 
 class Target:
@@ -137,6 +123,7 @@ def found_devices(app):
     }
 
 
+@admin_only
 async def get_settings(request):
     return web.json_response({
         "targets": [{**t.config, "online": t.link.status()["online"]}
@@ -145,6 +132,7 @@ async def get_settings(request):
     })
 
 
+@admin_only
 async def put_settings(request):
     if not same_origin(request):
         raise web.HTTPForbidden()
@@ -159,56 +147,15 @@ async def put_settings(request):
         temporary.write_text(json.dumps(configs, indent=2), encoding="utf-8")
         temporary.replace(app["targets_file"])
         await apply_targets(app, configs)
+        app["users"].keep_computers(app["targets"])
     log.info("settings saved by %s: %d computers", request.remote, len(configs))
     return web.json_response({})
 
 
-def same_origin(request):
-    origin = request.headers.get("Origin")
-    return origin is not None and urlsplit(origin).netloc == request.host
-
-
-def logged_in(request):
-    expiry = request.app["sessions"].get(request.cookies.get(COOKIE))
-    return expiry is not None and expiry > time.time()
-
-
-@web.middleware
-async def require_login(request, handler):
-    public = request.path in ("/login", "/login.html", "/style.css")
-    page = request.path == "/" or request.path.endswith(".html")
-    if not public and not logged_in(request):
-        if page:
-            raise web.HTTPFound("/login.html")
-        raise web.HTTPUnauthorized()
-    response = await handler(request)
-    if not response.prepared:
-        response.headers["Cache-Control"] = "no-store"
-        response.headers["X-Frame-Options"] = "DENY"
-    return response
-
-
-async def login(request):
-    if not same_origin(request):
-        raise web.HTTPForbidden()
-    form = await request.post()
-    async with request.app["login_lock"]:  # one guess at a time
-        ok = check_password(str(form.get("password", "")), request.app["password"])
-        if not ok:
-            await asyncio.sleep(1)
-    if not ok:
-        raise web.HTTPFound("/login.html?failed")
-    token = secrets.token_urlsafe(32)
-    request.app["sessions"][token] = time.time() + SESSION_SECONDS
-    response = web.HTTPFound("/")
-    response.set_cookie(COOKIE, token, max_age=SESSION_SECONDS, httponly=True,
-                        samesite="Strict", secure=request.secure)
-    raise response
-
-
 def get_target(request):
     target = request.app["targets"].get(request.match_info["id"])
-    if target is None:
+    # The same answer for "not yours" as for "does not exist".
+    if target is None or not can_use(request, target.id):
         raise web.HTTPNotFound()
     return target
 
@@ -216,7 +163,7 @@ def get_target(request):
 async def targets(request):
     return web.json_response(
         [{"id": t.id, "name": t.name, **t.link.status()}
-         for t in request.app["targets"].values()])
+         for t in request.app["targets"].values() if can_use(request, t.id)])
 
 
 async def snapshot(request):
@@ -275,6 +222,7 @@ def read_settings(path):
                 if "=" in line and not line.startswith("#"))
 
 
+@admin_only
 async def get_update(request):
     paths = request.app["update"]
     repo = read_settings(paths["conf"]).get("REPO", "").strip(" \"'")
@@ -297,6 +245,7 @@ async def get_update(request):
     })
 
 
+@admin_only
 async def start_update(request):
     """Only leaves a note; a separate root service does the work."""
     if not same_origin(request):
@@ -306,6 +255,7 @@ async def start_update(request):
     return web.json_response({})
 
 
+@admin_only
 async def power(request):
     """Like an update, only leaves a note for a root service."""
     if not same_origin(request):
@@ -344,6 +294,8 @@ async def stream(request):
                 })
                 await response.prepare(request)
                 async for chunk in upstream.content.iter_any():
+                    if not can_use(request, target.id):  # signed out or access removed
+                        break
                     # Every viewer gets the same video, so count one copy only.
                     if target.meter is None:
                         target.meter = response
@@ -411,6 +363,7 @@ def network_counters(sys_dir):
     return result
 
 
+@admin_only
 async def get_status(request):
     """Running totals; the page turns the differences into rates."""
     app, now = request.app, time.monotonic()
@@ -418,7 +371,7 @@ async def get_status(request):
     return web.json_response({
         "time": now,
         "viewers": [{"address": v["address"], "browser": v["browser"],
-                     "computer": names.get(v["computer"], v["computer"]),
+                     "user": v["user"], "computer": names.get(v["computer"], v["computer"]),
                      "seconds": int(now - v["since"])}
                     for v in app["viewers"].values()],
         "network": network_counters(app["sys_dir"]),
@@ -434,7 +387,9 @@ async def websocket(request):
     ws = web.WebSocketResponse(heartbeat=5, max_msg_size=1024)
     await ws.prepare(request)
     request.app["sockets"][ws] = target.id
+    user = request.app["users"].get(accounts.current_email(request))
     request.app["viewers"][ws] = {
+        "user": f"{user['first']} {user['last']}",
         "address": request.remote, "computer": target.id, "since": time.monotonic(),
         "browser": describe_browser(request.headers.get("User-Agent", "")),
     }
@@ -446,7 +401,7 @@ async def websocket(request):
             if held and time.monotonic() - last_heard > HELD_TIMEOUT:
                 target.link.send(p.encode(p.MSG_RELEASE_ALL))
                 held = False
-            if not logged_in(request):
+            if not can_use(request, target.id):
                 await ws.close()
                 break
             await ws.send_json({"t": "status", **target.link.status()})
@@ -457,6 +412,8 @@ async def websocket(request):
         async for msg in ws:
             if msg.type != web.WSMsgType.TEXT:
                 continue
+            if not can_use(request, target.id):
+                break
             last_heard = time.monotonic()
             try:
                 message = json.loads(msg.data)
@@ -512,6 +469,10 @@ def make_app(config, password):
     app["settings_lock"] = asyncio.Lock()
     app["login_lock"] = asyncio.Lock()
     app["run_dir"], app["binary"] = run_dir, binary
+    state = Path(config.get("state_dir", "/var/lib/multikvm"))
+    app["users"] = Users(state / "users.json")
+    app["mail_file"] = state / "mail.json"
+    app["reset_sent"], app["tasks"] = {}, set()
     app["dev_dir"] = config.get("dev_dir", "/dev")
     app["sys_dir"] = config.get("sys_dir", "/sys")
     # Saved by the settings page; once it exists it replaces config.toml's list.
@@ -522,7 +483,7 @@ def make_app(config, password):
         configs = config.get("target", [])
     app["targets"] = {t["id"]: Target(t, run_dir, binary) for t in configs}
     app.router.add_get("/", index)
-    app.router.add_post("/login", login)
+    accounts.add_routes(app.router)
     app.router.add_get("/api/targets", targets)
     app.router.add_get("/api/settings", get_settings)
     app.router.add_put("/api/settings", put_settings)

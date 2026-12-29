@@ -168,7 +168,7 @@ async function status() {
     return old ? rate(Math.max(0, item[field] - old[field]) / (now.time - previous.time)) : "…";
   };
   list("viewers", now.viewers.map((v) =>
-    `${v.address} (${v.browser}), viewing ${v.computer} for ${duration(v.seconds)}`),
+    `${v.user}, ${v.address} (${v.browser}), viewing ${v.computer} for ${duration(v.seconds)}`),
     "Nobody is viewing a computer.");
   list("network", now.network.map((n) =>
     `${n.name}: ${speed("network", "name", n, "rx")} in, ${speed("network", "name", n, "tx")} out`),
