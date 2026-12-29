@@ -100,7 +100,8 @@ $("form").onsubmit = async (e) => {
   });
   if (!response.ok) { say(await response.text()); return; }
   await load();
-  say("Saved.");
+  say("");
+  toast("Saved.");
 };
 window.addEventListener("beforeunload", (e) => { if (changed) e.preventDefault(); });
 

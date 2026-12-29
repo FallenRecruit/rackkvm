@@ -20,8 +20,8 @@ async function request(url, status, method = "GET", data) {
 function showInvite(result, email) {
   $("link-box").hidden = !result.link;
   $("link").value = result.link ?? "";
-  $("user-message").textContent = result.error
-    ? `${result.error}.` : `Link emailed to ${email}.`;
+  $("user-message").textContent = result.error ? `${result.error}.` : "";
+  if (!result.error) toast(`Link emailed to ${email}.`);
 }
 
 function button(text, onclick, className = "") {
@@ -51,7 +51,7 @@ function computerChoices(user, computers, url) {
         const chosen = [...box.querySelectorAll("input:checked")].map((i) => i.value);
         const saved = await request(`${url}/computers`, "user-message", "PUT",
                                     { computers: chosen });
-        if (saved) $("user-message").textContent = `Saved access for ${user.first}.`;
+        if (saved) toast(`Saved access for ${user.first}.`);
         else loadUsers();
       };
       label.append(tick, ` ${computer.name}`);
@@ -61,40 +61,67 @@ function computerChoices(user, computers, url) {
   return box;
 }
 
+function cell(row, content, className = "") {
+  const element = document.createElement("td");
+  element.className = className;
+  element.append(content);
+  row.append(element);
+  return element;
+}
+
+function pill(text, kind) {
+  const element = document.createElement("span");
+  element.className = `pill ${kind}`;
+  element.textContent = text;
+  return element;
+}
+
 async function loadUsers() {
   const response = await request("/api/users", "user-message");
   const list = response && await request("/api/targets", "user-message");
   if (!list) return;
   const computers = await list.json();
-  $("users").replaceChildren(...(await response.json()).map((user) => {
-    const item = document.createElement("li");
-    const text = document.createElement("span");
-    text.textContent = `${user.first} ${user.last} (${user.email})`
-      + (user.admin ? ", administrator" : "") + (user.invited ? ", invited" : "");
+  $("users").replaceChildren(...(await response.json()).flatMap((user) => {
+    const row = document.createElement("tr"), access = document.createElement("tr");
     const url = `/api/users/${encodeURIComponent(user.email)}`;
-    item.append(text, button("Send password link", async () => {
+    cell(row, `${user.first} ${user.last}`, "name");
+    cell(row, user.email);
+    cell(row, user.admin ? "Administrator" : "User");
+    cell(row, user.invited ? pill("Invited", "wait") : pill("Active", "good"));
+    const actions = cell(row, button("Send password link", async () => {
       const sent = await request(`${url}/link`, "user-message", "POST", {});
       if (sent) showInvite(await sent.json(), user.email);
-    }), button("Remove", async () => {
+    }), "buttons");
+    actions.append(button("Remove", async () => {
       if (!confirm(`Remove ${user.first} ${user.last}?`)) return;
       if (await request(url, "user-message", "DELETE")) {
-        $("user-message").textContent = "Removed.";
+        $("user-message").textContent = "";
+        toast("User removed.");
         loadUsers();
       }
-    }, "danger"), computerChoices(user, computers, url));
-    return item;
+    }, "danger"));
+    access.className = "access";
+    cell(access, computerChoices(user, computers, url)).colSpan = 5;
+    return [row, access];
   }));
 }
+
+$("new-user").onclick = () => {
+  $("add").reset();
+  $("add-message").textContent = "";
+  $("add-dialog").showModal();
+};
+$("add-cancel").onclick = () => $("add-dialog").close();
 
 $("add").onsubmit = async (e) => {
   e.preventDefault();
   const data = Object.fromEntries(new FormData($("add")));
   data.admin = data.admin === "on";
-  $("user-message").textContent = "Adding…";
-  const response = await request("/api/users", "user-message", "POST", data);
+  $("add-message").textContent = "Adding…";
+  const response = await request("/api/users", "add-message", "POST", data);
   if (!response) return;
+  $("add-dialog").close();
   showInvite(await response.json(), data.email);
-  $("add").reset();
   loadUsers();
 };
 
@@ -120,7 +147,8 @@ $("mail").onsubmit = async (e) => {
   const data = Object.fromEntries(new FormData($("mail")));
   if (await request("/api/mail", "mail-message", "PUT", data)) {
     await loadMail();
-    $("mail-message").textContent = "Saved.";
+    $("mail-message").textContent = "";
+    toast("Email settings saved.");
   }
 };
 
@@ -153,7 +181,8 @@ maintenance.onsubmit = async (e) => {
   link.download = `multikvm-backup-${new Date().toISOString().slice(0, 10)}.json`;
   link.click();
   URL.revokeObjectURL(link.href);
-  $("backup-message").textContent = "Backup downloaded.";
+  $("backup-message").textContent = "";
+  toast("Backup downloaded.");
 };
 
 $("restore").onclick = async () => {

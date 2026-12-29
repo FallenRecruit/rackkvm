@@ -150,7 +150,7 @@ or more), which you use once to create the first administrator. It is safe to ru
 
 Open `https://<box-ip>`, accept the certificate warning and log in. Include `https://`: nothing
 listens on plain port 80. The first time, enter the install password and create your administrator
-account. Then choose **Settings**. Add other users and set up email on the **Admin** page.
+account. Then choose **Settings**. Add other users under **Users** and set up email under **Email**.
 
 1. Plug in **only one target's** capture device and CP2102.
 2. Press **Rescan devices**, then **Add computer**. The new entry picks the unused devices.

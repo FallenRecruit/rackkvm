@@ -4,34 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MultiKVM settings</title>
+<script src="/theme.js"></script>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body class="settings">
-<header>
-  <a class="button" href="/">← Back</a>
-  <h1>Settings</h1>
-  <a class="button" href="/admin.html">Users and email</a>
-  <span class="brand">MultiKVM</span>
-</header>
+<aside></aside>
 <main>
-  <section>
-  <h2>Status</h2>
-  <div class="card facts">
-  <h3>Connected users</h3>
-  <ul id="viewers"></ul>
-  <h3>Network</h3>
-  <ul id="network"></ul>
-  <h3>USB (estimated)</h3>
-  <ul id="usb"></ul>
-  <p class="hint">USB figures count the video and serial data the server handles. A computer's
-    video only counts while someone is watching it.</p>
-  </div>
+  <section data-section="status">
+  <div class="title"><div><h1>Status</h1><p>Who is connected and how busy the box is.</p></div></div>
+  <div class="card split"><div><h2>Connected users</h2></div><div class="facts"><ul id="viewers"></ul></div></div>
+  <div class="card split"><div><h2>Network</h2></div><div class="facts"><ul id="network"></ul></div></div>
+  <div class="card split"><div><h2>USB (estimated)</h2><p class="hint">Counts the video and serial data the server handles. A computer's video only counts while someone is watching it.</p></div><div class="facts"><ul id="usb"></ul></div></div>
   </section>
 
-  <section>
-  <h2>Computers</h2>
-  <p class="hint">To tell devices apart, plug in one computer's capture device and serial adapter,
-    press Rescan, and add it. Then plug in the next. Devices are remembered by USB port.</p>
+  <section data-section="computers">
+  <div class="title"><div><h1>Computers</h1><p>To tell devices apart, plug in one computer's capture device and serial adapter, press Rescan, and add it. Then plug in the next.</p></div></div>
   <form id="form">
     <div id="computers"></div>
     <div class="actions">
@@ -41,31 +28,24 @@
       <span id="message" role="status"></span>
     </div>
   </form>
-
   </section>
 
-  <section>
-  <h2>Software update</h2>
-  <div class="card facts">
-  <p>Installed: <code id="update-version"></code></p>
-  <p class="hint" id="update-repo"></p>
-  <p id="update-status" role="status"></p>
-  <div class="actions">
-    <button type="button" id="update-start" class="primary" disabled>Update now</button>
-  </div>
-  </div>
-  </section>
-
-  <section>
-  <h2>KVM box</h2>
-  <div class="card facts">
-  <p class="hint">These act on the KVM box itself, not the computers it controls.</p>
-  <p id="power-status" role="status"></p>
-  <div class="actions">
-    <button type="button" data-power="reboot">Reboot</button>
-    <button type="button" class="danger" data-power="poweroff">Shut down</button>
-  </div>
-  </div>
+  <section data-section="system">
+  <div class="title"><div><h1>Updates and power</h1><p>Software on the KVM box, and the box itself.</p></div></div>
+  <div class="card split"><div><h2>Software update</h2><p class="hint" id="update-repo"></p></div>
+  <div class="facts">
+    <p>Installed: <code id="update-version"></code></p>
+    <p id="update-status" role="status"></p>
+    <div class="actions"><button type="button" id="update-start" class="primary" disabled>Update now</button></div>
+  </div></div>
+  <div class="card split"><div><h2>KVM box</h2><p class="hint">These act on the KVM box itself, not the computers it controls.</p></div>
+  <div class="facts">
+    <p id="power-status" role="status"></p>
+    <div class="actions">
+      <button type="button" data-power="reboot">Reboot</button>
+      <button type="button" class="danger" data-power="poweroff">Shut down</button>
+    </div>
+  </div></div>
   </section>
 </main>
 
@@ -85,6 +65,7 @@
     <img data-picture alt="Picture from this computer" hidden>
   </fieldset>
 </template>
+<script src="/shell.js"></script>
 <script src="/settings.js"></script>
 </body>
 </html>

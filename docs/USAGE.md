@@ -106,7 +106,11 @@ and also get **Settings** and **Admin**.
 **First time:** the login page asks for the install password, then creates the first administrator.
 The install password is not used after that.
 
-**Admin page:**
+The sidebar on those pages lists the categories: **Status**, **Computers**, **Users**, **Email**,
+**Updates and power**, and **Backup and reset**. **Light / dark** switches the colours; each browser
+remembers its choice.
+
+**Users and email:**
 
 - **Users:** add someone by first name, last name and email. They get a link, valid for three days,
   to choose their password. If email is not set up, or sending fails, the link is shown so you can
@@ -133,7 +137,7 @@ The mail password is stored on the box in a file only the service can read, not 
 
 ## Settings
 
-**Settings** (under **Menu** on a phone) has four parts.
+**Settings** (under **Menu** on a phone) covers the following.
 
 **Status:** who is viewing which computer, how busy the network ports are, and an estimate of
 the USB traffic from each computer's capture device and serial adapter.

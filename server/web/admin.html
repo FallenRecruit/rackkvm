@@ -4,41 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MultiKVM admin</title>
+<script src="/theme.js"></script>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body class="settings">
-<header>
-  <a class="button" href="/">← Back</a>
-  <h1>Admin</h1>
-  <a class="button" href="/settings.html">Settings</a>
-  <span class="brand">MultiKVM</span>
-</header>
+<aside></aside>
 <main>
-  <section>
-  <h2>Users</h2>
-  <div class="card">
-    <ul class="userlist" id="users"></ul>
-    <form id="add" class="form-grid">
-      <label>First name <input name="first" maxlength="40" required autocomplete="off"></label>
-      <label>Last name <input name="last" maxlength="40" required autocomplete="off"></label>
-      <label>Email <input name="email" type="email" required autocomplete="off"></label>
-      <label class="check"><input type="checkbox" name="admin"> Administrator</label>
-      <div class="actions">
-        <button class="primary">Add user</button>
-        <span id="user-message" role="status"></span>
-      </div>
-    </form>
-    <div id="link-box" hidden>
-      <p class="hint">Give this link to the user. It works once, for three days.</p>
-      <input id="link" readonly>
-    </div>
+  <section data-section="users">
+  <div class="title"><div><h1>Users</h1><p>People who can sign in, and the computers each may use.</p></div><button type="button" class="primary" id="new-user">Add user</button></div>
+  <p id="user-message" role="status"></p>
+  <div id="link-box" class="card" hidden>
+    <p class="hint">Give this link to the user. It works once, for three days.</p>
+    <input id="link" readonly>
   </div>
+  <div class="card table"><table>
+    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead>
+    <tbody id="users"></tbody>
+  </table></div>
   </section>
 
-  <section>
-  <h2>Email</h2>
-  <p class="hint">Used for invitations and forgotten passwords.</p>
-  <form id="mail" class="card form-grid">
+  <section data-section="email">
+  <div class="title"><div><h1>Email</h1><p>Used for invitations and forgotten passwords.</p></div></div>
+  <div class="card split"><div><h2>Mail server</h2></div>
+  <form id="mail" class="form-grid">
     <label>Mail server <input name="host" required></label>
     <label>Security <select name="security">
       <option value="starttls">STARTTLS (port 587)</option>
@@ -59,13 +47,13 @@
       <span id="mail-message" role="status"></span>
     </div>
   </form>
+  </div>
   </section>
 
-  <section>
-  <h2>Backup and reset</h2>
-  <p class="hint">A backup holds computers, macros, users and email settings. It includes the mail
-    password and scrambled user passwords, so keep the file private.</p>
-  <form id="backup" class="card form-grid">
+  <section data-section="backup">
+  <div class="title"><div><h1>Backup and reset</h1><p>Save, restore or erase everything set up on this box.</p></div></div>
+  <div class="card split"><div><h2>Backup file</h2><p class="hint">Holds computers, macros, users and email settings. It includes the mail password and scrambled user passwords, so keep it private.</p></div>
+  <form id="backup" class="form-grid">
     <label>Your password (needed for all three) <input name="password" type="password" autocomplete="current-password" required></label>
     <label>Backup file to restore <input name="file" type="file" accept=".json,application/json"></label>
     <div class="actions">
@@ -75,8 +63,25 @@
       <span id="backup-message" role="status"></span>
     </div>
   </form>
+  </div>
   </section>
 </main>
+
+<dialog id="add-dialog">
+  <h2>Add user</h2>
+  <form id="add">
+    <label>First name <input name="first" maxlength="40" required autocomplete="off"></label>
+    <label>Last name <input name="last" maxlength="40" required autocomplete="off"></label>
+    <label>Email <input name="email" type="email" required autocomplete="off"></label>
+    <label class="check"><input type="checkbox" name="admin"> Administrator</label>
+    <p class="hint" id="add-message" role="alert"></p>
+    <div class="row">
+      <button type="button" id="add-cancel">Cancel</button>
+      <button class="primary">Add user</button>
+    </div>
+  </form>
+</dialog>
+<script src="/shell.js"></script>
 <script src="/admin.js"></script>
 </body>
 </html>

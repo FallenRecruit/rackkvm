@@ -1,0 +1,73 @@
+"use strict";
+
+// The sidebar shared by the settings and admin pages. Each category is a
+// <section data-section> on one of the two, chosen by the part after "#".
+(() => {
+  const PAGES = [
+    ["/settings.html", "status", "Status", "M3 12h4l3-8 4 16 3-8h4"],
+    ["/settings.html", "computers", "Computers", "M3 4h18v12H3zM8 21h8M12 16v5"],
+    ["/admin.html", "users", "Users", "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"],
+    ["/admin.html", "email", "Email", "M3 5h18v14H3zM3 7l9 6 9-6"],
+    ["/settings.html", "system", "Updates and power", "M12 3v9M6.5 6.5a8 8 0 1 0 11 0"],
+    ["/admin.html", "backup", "Backup and reset", "M4 4h16v5H4zM5 9v11h14V9M10 13h4"],
+  ];
+  const aside = document.querySelector("aside");
+  aside.innerHTML = `
+    <span class="brand">MultiKVM</span>
+    <div class="side-nav">
+      <a href="/">${icon("M15 18l-6-6 6-6")}Back to computers</a>
+      ${PAGES.map(([page, id, label, path]) =>
+        `<a href="${page}#${id}" data-link="${id}">${icon(path)}${label}</a>`).join("")}
+    </div>
+    <div class="account">
+      <strong data-email></strong><span data-role></span>
+      <button type="button" data-theme-toggle>Light / dark</button>
+      <button type="button" data-signout>Sign out</button>
+      <small data-version></small>
+    </div>`;
+
+  function icon(path) {
+    return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+  }
+
+  const sections = [...document.querySelectorAll("[data-section]")];
+  function show() {
+    const id = sections.some((s) => s.dataset.section === location.hash.slice(1))
+      ? location.hash.slice(1) : sections[0].dataset.section;
+    for (const s of sections) s.hidden = s.dataset.section !== id;
+    for (const a of aside.querySelectorAll("[data-link]")) {
+      a.classList.toggle("here", a.dataset.link === id);
+    }
+    scrollTo(0, 0);
+  }
+  addEventListener("hashchange", show);
+  show();
+
+  // A short confirmation in the corner. Problems stay next to their form.
+  const box = document.createElement("div");
+  box.className = "toast";
+  box.setAttribute("role", "status");
+  box.hidden = true;
+  document.body.append(box);
+  let timer;
+  window.toast = (text) => {
+    box.textContent = text;
+    box.hidden = false;
+    clearTimeout(timer);
+    timer = setTimeout(() => { box.hidden = true; }, 4000);
+  };
+
+  const get = (url) => fetch(url).then((r) => r.ok ? r.json() : null);
+  get("/api/me").then((user) => {
+    if (!user) return;
+    aside.querySelector("[data-email]").textContent = user.email;
+    aside.querySelector("[data-role]").textContent = user.admin ? "Administrator" : "User";
+  });
+  get("/api/update").then((info) => {
+    if (info) aside.querySelector("[data-version]").textContent = `Version ${info.version}`;
+  });
+  aside.querySelector("[data-signout]").onclick = async () => {
+    await fetch("/api/logout", { method: "POST" });
+    location.href = "/login.html";
+  };
+})();
