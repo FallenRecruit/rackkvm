@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MultiKVM</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <nav id="targets" aria-label="Targets"></nav>
+  <span id="state">Choose a target</span>
+  <span id="note" role="status"></span>
+  <div id="toggles">
+    <button id="keyboard" aria-pressed="false">Keyboard</button>
+    <button id="menu" aria-expanded="false">Menu</button>
+  </div>
+  <div id="tools">
+    <button data-combo="ctrl+alt+del">Ctrl+Alt+Del</button>
+    <button data-combo="win">Win</button>
+    <button data-combo="alt+tab">Alt+Tab</button>
+    <label><input type="checkbox" id="relative"> Relative mouse</label>
+    <button id="paste">Paste</button>
+    <button id="macros">Macros</button>
+    <button id="screenshot">Screenshot</button>
+    <button id="stop" hidden>Stop typing</button>
+    <button id="fullscreen">Fullscreen</button>
+    <button id="update">Update</button>
+    <button data-switch="power">Power</button>
+    <button data-switch="reset">Reset</button>
+    <button data-switch="forceoff">Force off</button>
+  </div>
+</header>
+<main id="screen" tabindex="0">
+  <img id="video" alt="" draggable="false">
+</main>
+<div id="keybar" hidden>
+  <button data-mod="1" aria-pressed="false">Ctrl</button>
+  <button data-mod="4" aria-pressed="false">Alt</button>
+  <button data-mod="2" aria-pressed="false">Shift</button>
+  <button data-mod="8" aria-pressed="false">Win</button>
+  <button data-key="Escape">Esc</button>
+  <button data-key="Tab">Tab</button>
+  <button data-key="ArrowLeft">←</button>
+  <button data-key="ArrowUp">↑</button>
+  <button data-key="ArrowDown">↓</button>
+  <button data-key="ArrowRight">→</button>
+  <button data-key="Enter">Enter</button>
+  <button data-key="Delete">Del</button>
+  <button data-key="Home">Home</button>
+  <button data-key="End">End</button>
+  <button data-key="PageUp">PgUp</button>
+  <button data-key="PageDown">PgDn</button>
+  <button data-key="F1">F1</button>
+  <button data-key="F2">F2</button>
+  <button data-key="F5">F5</button>
+  <button data-key="F8">F8</button>
+  <button data-key="F10">F10</button>
+  <button data-key="F11">F11</button>
+  <button data-key="F12">F12</button>
+</div>
+<dialog id="paste-dialog">
+  <form method="dialog">
+    <h2>Type text into the target</h2>
+    <textarea id="paste-text" rows="8" placeholder="Paste text here"></textarea>
+    <p class="hint">Typed as a US keyboard layout. Each new line presses Enter.</p>
+    <p class="hint" id="paste-caps" hidden>Caps Lock is on at the target.</p>
+    <div class="row">
+      <button value="cancel">Cancel</button>
+      <button value="type">Type it</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="macro-dialog">
+  <h2>Macros</h2>
+  <ul id="macro-list"></ul>
+  <form id="macro-form">
+    <input id="macro-name" maxlength="40" required placeholder="Name">
+    <textarea id="macro-steps" rows="6" maxlength="4000" required
+      placeholder="key win+r&#10;wait 500&#10;type cmd&#10;key enter"></textarea>
+    <p class="hint">One step per line: <code>type text</code>, <code>key ctrl+alt+t</code> or <code>wait 500</code> (milliseconds).</p>
+    <p class="hint" id="macro-error" role="alert"></p>
+    <div class="row">
+      <button type="button" id="macro-close">Close</button>
+      <button>Save</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="update-dialog">
+  <h2>Update MultiKVM</h2>
+  <p>Installed: <code id="update-version"></code></p>
+  <p class="hint" id="update-repo"></p>
+  <p id="update-status" role="status"></p>
+  <div class="row">
+    <button type="button" id="update-close">Close</button>
+    <button type="button" id="update-start">Update now</button>
+  </div>
+</dialog>
+<!-- Holds the phone's on-screen keyboard open. -->
+<textarea id="typing" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-label="Type on the target"></textarea>
+<script src="/app.js"></script>
+<script src="/typing.js"></script>
+<script src="/mobile.js"></script>
+<script src="/actions.js"></script>
+</body>
+</html>

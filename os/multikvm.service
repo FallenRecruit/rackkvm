@@ -1,0 +1,22 @@
+[Unit]
+Description=MultiKVM web server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=multikvm
+SupplementaryGroups=video dialout
+ExecStart=/usr/bin/python3 /opt/multikvm/kvmd.py
+Restart=always
+RestartSec=2
+RuntimeDirectory=multikvm
+RuntimeDirectoryMode=0700
+StateDirectory=multikvm
+StateDirectoryMode=0700
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

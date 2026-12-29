@@ -1,0 +1,61 @@
+#!/bin/sh
+# Fetch the newest MultiKVM from Git and install it. Runs as root, started by
+# multikvm-update.path when the web page asks. The repository comes only from
+# the root-owned update.conf, never from the web page.
+set -eu
+
+# The variables are there so this can be tested away from a real box.
+conf=${MULTIKVM_UPDATE_CONF:-/etc/multikvm/update.conf}
+work=${MULTIKVM_WORK:-/var/lib/multikvm-update}
+request=${MULTIKVM_REQUEST:-/var/lib/multikvm/update-request}
+version=${MULTIKVM_VERSION:-/opt/multikvm/version}
+
+report() {
+    printf 'state=%s\nmessage=%s\ntime=%s\n' "$1" "$2" "$(date +%s)" > "$work/status.tmp"
+    chmod 644 "$work/status.tmp"
+    mv "$work/status.tmp" "$work/status"
+    echo "$1: $2"
+}
+
+# Install one commit and check the server stays up.
+try() {
+    git -C "$work/src" checkout -q --force --detach "$1" &&
+    sh "$work/src/os/install.sh" &&
+    sleep "${MULTIKVM_SETTLE:-8}" &&
+    systemctl is-active --quiet multikvm &&
+    [ "$(systemctl show -p NRestarts --value multikvm)" = 0 ]
+}
+
+main() {
+    rm -f "$request"
+    install -d -m 755 "$work"
+    trap '[ $? = 0 ] || report failed "Update failed. See: journalctl -u multikvm-update"' EXIT
+
+    REPO= BRANCH=main
+    . "$conf"
+    [ -n "$REPO" ] || { report failed "No repository set in $conf"; exit 0; }
+
+    report running "Fetching"
+    [ -d "$work/src/.git" ] || git clone -q --no-checkout -- "$REPO" "$work/src"
+    git -C "$work/src" remote set-url origin "$REPO"
+    git -C "$work/src" fetch -q origin "$BRANCH"
+    new=$(git -C "$work/src" rev-parse FETCH_HEAD)
+    old=$(cut -d' ' -f1 "$version" 2>/dev/null || true)
+
+    if [ "$new" = "$old" ]; then
+        report ok "Already up to date"
+        return
+    fi
+
+    report running "Installing"
+    if try "$new"; then
+        report ok "Updated to $(git -C "$work/src" log -1 --format='%h: %s' "$new" | cut -c1-80)"
+    elif git -C "$work/src" cat-file -e "$old^{commit}" 2>/dev/null && try "$old"; then
+        report failed "The new version did not start, so the previous one was restored"
+    else
+        report failed "The new version did not start. See: journalctl -u multikvm"
+    fi
+}
+
+# All on one line, so the shell has read it before install.sh replaces this file.
+main; exit

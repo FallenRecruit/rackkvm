@@ -1,0 +1,6 @@
+# /etc/multikvm/update.conf
+# Whoever can push to this repository can run anything on this box as root.
+# Public repository:  REPO=https://github.com/you/MultiKVM.git
+# Private repository: REPO=git@github.com:you/MultiKVM.git  (needs a deploy key)
+REPO=
+BRANCH=main

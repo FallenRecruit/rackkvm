@@ -1,0 +1,57 @@
+:root { color-scheme: dark; font: 14px system-ui, sans-serif; }
+body { margin: 0; height: 100vh; overflow: hidden; display: flex; flex-direction: column; background: #111; color: #ddd; }
+header { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; padding: .5rem; background: #1d1d1d; }
+nav, #tools { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+#tools { margin-left: auto; }
+button { font: inherit; padding: .3rem .7rem; background: #2c2c2c; color: inherit; border: 1px solid #444; border-radius: 4px; cursor: pointer; }
+button[aria-pressed="true"] { border-color: #6af; }
+nav button::before { content: ""; display: inline-block; width: .6em; height: .6em; margin-right: .4em; border-radius: 50%; background: #555; }
+nav button.on::before { background: #4c6; }
+nav button.blink::before { background: #da3; }
+main { flex: 1; min-height: 0; outline: none; background: #000; }
+main:focus { box-shadow: inset 0 0 0 2px #6af; }
+#video { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; }
+#video:not([src]) { visibility: hidden; }
+#note { font-size: 12px; color: #da3; }
+dialog { width: min(32rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); box-sizing: border-box; background: #1d1d1d; color: inherit; border: 1px solid #444; border-radius: 6px; }
+dialog::backdrop { background: rgb(0 0 0 / .6); }
+dialog h2 { margin: 0 0 .6rem; font-size: 16px; }
+dialog form { display: flex; flex-direction: column; gap: .5rem; }
+dialog input, dialog textarea { font: 16px ui-monospace, monospace; background: #111; color: inherit; border: 1px solid #444; border-radius: 4px; padding: .4rem; }
+.hint { margin: 0; font-size: 12px; color: #999; }
+.row { display: flex; gap: .4rem; justify-content: flex-end; }
+#macro-list { list-style: none; margin: 0 0 .8rem; padding: 0; }
+#macro-list li { display: flex; gap: .4rem; align-items: center; margin-bottom: .3rem; }
+#macro-list span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Touch and small screens */
+@supports (height: 100dvh) { body { height: 100dvh; } }
+main { overflow: hidden; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+#video { -webkit-user-drag: none; pointer-events: none; }
+button { touch-action: manipulation; }
+#toggles { display: none; gap: .4rem; margin-left: auto; }
+#keybar { display: flex; gap: .3rem; overflow-x: auto; padding: .4rem; background: #1d1d1d; }
+#keybar[hidden] { display: none; }
+#keybar button { flex: none; min-width: 2.8rem; min-height: 2.4rem; }
+/* Off screen but focusable. 16px stops iOS zooming in on focus. */
+#typing { position: fixed; left: -100px; top: 0; width: 10px; height: 10px; opacity: 0; font-size: 16px; }
+
+@media (pointer: coarse), (max-width: 700px) {
+  header { gap: .4rem; padding: .4rem; }
+  button { min-height: 2.4rem; }
+  nav { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; }
+  nav button { flex: none; }
+  #toggles { display: flex; }
+  #state { order: 3; width: 100%; font-size: 12px; }
+  #tools { display: none; order: 4; width: 100%; margin: 0; }
+  #tools.open { display: flex; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  header { flex-wrap: nowrap; }
+  header:has(#tools.open) { flex-wrap: wrap; }
+  #state { order: 0; width: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+}
+
+.login { align-items: center; justify-content: center; }
+.login form { display: flex; flex-direction: column; gap: .8rem; }
+.login input { font: inherit; padding: .3rem; }

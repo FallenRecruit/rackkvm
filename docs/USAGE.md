@@ -1,0 +1,123 @@
+# Usage
+
+Open `https://<box-ip>:8443` and log in. A login lasts 12 hours, or until the service restarts.
+
+## Choosing a target
+
+The buttons at the top are your computers. The dot shows the power light:
+
+| Dot | Meaning |
+|---|---|
+| Green | On |
+| Amber | Blinking, usually asleep |
+| Grey | Off, or the Pico is not replying |
+
+Click one to see its screen and control it. The status line then shows the power light, disk
+activity, the USB connection and whether Caps Lock is on at the target.
+
+Video only runs while someone is watching. If two people open the same target, both can
+control it at once.
+
+## Keyboard
+
+Click the video first. A blue border means your keys go to the target.
+
+Your browser and operating system keep some shortcuts for themselves (Ctrl+W, Alt+Tab, the
+Windows key and so on):
+
+- Use the **Ctrl+Alt+Del**, **Win** and **Alt+Tab** buttons, or a macro.
+- Or click **Fullscreen**. In Chrome and Edge this sends nearly all keys to the target. Hold
+  Esc to leave.
+
+Ctrl+V is sent to the target and pastes the **target's** clipboard. To send text from your own
+computer, use **Paste**.
+
+## Mouse
+
+**Normal mode:** the target's pointer follows yours over the video.
+
+**Relative mouse:** for BIOS screens, games or anything where the pointer misbehaves. Tick the
+box, then click the video to capture your mouse. Press Esc to release it.
+
+## Power
+
+| Button | Does |
+|---|---|
+| Power | A short press, like the case button |
+| Reset | A short press of reset |
+| Force off | Holds power for 5 seconds. Unsaved work on the target is lost. |
+
+Each asks you to confirm and names the target.
+
+## Paste
+
+Click **Paste**, put your text in the box and choose **Type it**. The text is typed as
+keystrokes, so click where it should go on the target first.
+
+- Every new line presses Enter, which runs commands in a terminal.
+- The target must use a US keyboard layout. Characters not on one are skipped.
+- Turn off Caps Lock on the target.
+- **Stop typing** appears while a long paste runs. Switching browser tab or target also stops it.
+
+## Screenshot
+
+**Screenshot** downloads the current picture as a JPEG named after the target and time (UTC).
+
+## Macros
+
+A macro is a saved list of steps. Click **Macros**, enter a name and steps, then **Save**.
+Macros are shared by every target and every browser. **Edit** loads one into the form; saving
+under the same name replaces it.
+
+| Step | Meaning |
+|---|---|
+| `type some text` | Types the text. It does not press Enter. |
+| `key ctrl+alt+t` | Presses keys together |
+| `wait 500` | Pauses, in milliseconds (at most 60000) |
+
+Keys for `key`:
+
+- Held keys: `ctrl`, `shift`, `alt`, `win`, `altgr`
+- Letters, digits, punctuation, and `f1` to `f12`
+- `enter`, `esc`, `tab`, `space`, `backspace`, `delete`, `insert`, `home`, `end`, `pageup`,
+  `pagedown`, `up`, `down`, `left`, `right`, `capslock`, `printscreen`
+
+Example, opening a command prompt on Windows:
+
+```
+key win+r
+wait 500
+type cmd
+key enter
+```
+
+Macros are stored unencrypted on the box. Do not put passwords in them.
+
+## Update
+
+**Update** shows the installed version and the result of the last update. **Update now**
+installs the newest version from your repository. It disconnects everyone, and you log in
+again afterwards. Setting it up is covered in the
+[installation guide](INSTALL.md#update-from-the-web-page).
+
+## Phone and tablet
+
+**Menu** shows power, paste, macros and the other controls.
+
+| Gesture on the video | Action |
+|---|---|
+| Tap | Left click |
+| Press and hold | Right click |
+| Drag | Move the pointer |
+| Tap, then tap again and drag | Drag with the left button |
+| Two-finger tap | Right click |
+| Two-finger swipe up or down | Scroll |
+| Pinch | Zoom. While zoomed, two fingers move the view instead of scrolling. |
+
+With **Relative mouse** ticked, the screen works like a laptop trackpad.
+
+**Keyboard** opens the phone's keyboard with a row of extra keys. Ctrl, Alt, Shift and Win
+stay lit until the next key, so tap **Ctrl** and then `c` for Ctrl+C. Autocorrect and
+predictive text can change what gets typed; check what appears on the target.
+
+Turn the phone sideways for a bigger picture.

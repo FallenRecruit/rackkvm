@@ -1,0 +1,16 @@
+v4l2-ctl --list-devices
+v4l2-ctl -d /dev/video0 --list-formats-ext
+v4l2-ctl -d /dev/video0 --list-ctrls
+   
+ffmpeg -i /dev/video0 -ss 2 -frames:v 1 test.jpg
+
+./ustreamer/ustreamer --device /dev/video0 --format mjpeg --resolution 1920x1080 --desired-fps 30 --host 0.0.0.0 --port 8080
+
+
+key press a
+echo -ne '\x00\x00\x04\x00\x00\x00\x00\x00' | sudo tee /dev/hidg0 > /dev/null
+echo -ne '\x00\x00\x00\x00\x00\x00\x00\x00' | sudo tee /dev/hidg0 > /dev/null
+
+move mouse
+echo -ne '\x00\x05\x05' | sudo tee /dev/hidg1 > /dev/null
+echo -ne '\x00\x00\x00' | sudo tee /dev/hidg1 > /dev/null

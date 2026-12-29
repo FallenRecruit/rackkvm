@@ -1,0 +1,8 @@
+[Unit]
+Description=Watch for an update request from the MultiKVM web page
+
+[Path]
+PathExists=/var/lib/multikvm/update-request
+
+[Install]
+WantedBy=multi-user.target

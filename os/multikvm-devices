@@ -1,0 +1,8 @@
+#!/bin/sh
+# List the stable device paths to put in /etc/multikvm/config.toml.
+# Plug in one target's cables at a time to see which is which.
+echo "Video (use the -video-index0 entry):"
+ls -1 /dev/v4l/by-path/*-video-index0 2>/dev/null || echo "  none found"
+echo
+echo "Serial:"
+ls -1 /dev/serial/by-path/* 2>/dev/null || echo "  none found"
