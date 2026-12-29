@@ -16,10 +16,10 @@
   nav { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; }
   nav button { flex: none; }
   #toggles { display: flex; }
-  #bottom, #view { display: contents; }
-  #state { order: 3; width: 100%; margin: 0; text-align: center; }
-  #fullscreen { display: none; order: 5; }
-  header:has(#tools.open) #fullscreen { display: inline-block; }
+  #bottom { display: contents; }
+  #state { order: 3; width: 100%; min-height: 2.4rem; margin: 0; text-align: center; }
+  #switches { display: none; order: 4; width: 100%; }
+  header:has(#tools.open) #switches { display: flex; }
   #tools { display: none; order: 4; flex: none; width: 100%; }
   #tools.open { display: flex; }
   #app { display: none; order: 5; width: 100%; }
