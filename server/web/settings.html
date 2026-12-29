@@ -6,6 +6,7 @@
 <title>MultiKVM settings</title>
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/mobile.css">
 </head>
 <body class="settings">
 <aside></aside>
@@ -32,9 +33,10 @@
 
   <section data-section="system">
   <div class="title"><div><h1>Updates and power</h1><p>Software on the KVM box, and the box itself.</p></div></div>
-  <div class="card split"><div><h2>Software update</h2><p class="hint" id="update-repo"></p></div>
+  <div class="card split"><div><h2>Software update</h2></div>
   <div class="facts">
     <p>Installed: <code id="update-version"></code></p>
+    <p class="hint" id="update-repo"></p>
     <p id="update-status" role="status"></p>
     <div class="actions"><button type="button" id="update-start" class="primary" disabled>Update now</button></div>
   </div></div>

@@ -1,0 +1,32 @@
+/* Phones, touch screens and short windows. Loaded after style.css; desktop styles stay there. */
+
+@media (max-width: 760px) {
+  body.settings { display: block; }
+  aside { position: static; height: auto; gap: .75rem; border-right: 0; border-bottom: 1px solid var(--line); }
+  .side-nav { flex-direction: row; overflow-x: auto; }
+  .account { flex-direction: row; flex-wrap: wrap; align-items: center; margin: 0 .5rem; }
+  .settings main { padding: 1rem; }
+  .split { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (pointer: coarse), (max-width: 700px) {
+  header { gap: .4rem; padding: .45rem; }
+  header > .brand { display: none; }
+  button, a.button { min-height: 2.4rem; }
+  nav { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; }
+  nav button { flex: none; }
+  #toggles { display: flex; }
+  #state { order: 3; width: 100%; margin: 0; text-align: center; }
+  #tools { display: none; order: 4; }
+  #tools.open { display: flex; }
+}
+
+@media (max-width: 460px) {
+  .settings fieldset { grid-template-columns: 1fr; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  header { flex-wrap: nowrap; }
+  header:has(#tools.open) { flex-wrap: wrap; }
+  #state { order: 0; width: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+}
