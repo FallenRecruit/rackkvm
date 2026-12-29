@@ -146,6 +146,14 @@ The script installs uStreamer and the Python libraries from Debian, creates a `m
 service user, makes a self-signed certificate and asks for an install password (8 characters
 or more), which you use once to create the first administrator. It is safe to run again.
 
+### H.264 (optional)
+
+The installer adds `ffmpeg` and Intel's video driver for the **H.264** toolbar option. It needs an
+Intel processor with Quick Sync. Some processors can only encode with
+`intel-media-va-driver-non-free`: add `non-free` to the Debian sources (`Components:` in
+`/etc/apt/sources.list.d/debian.sources`, or the `deb` lines in `/etc/apt/sources.list`), then run
+the installer again. If H.264 does not start, `journalctl -u multikvm` shows ffmpeg's reason.
+
 ## 7. Configure the targets
 
 Open `https://<box-ip>`, accept the certificate warning and log in. Include `https://`: nothing

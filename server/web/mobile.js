@@ -95,7 +95,9 @@ function applyZoom() {
   const w = screen.clientWidth * (zoom - 1) / 2, h = screen.clientHeight * (zoom - 1) / 2;
   pan.x = Math.max(-w, Math.min(w, pan.x));
   pan.y = Math.max(-h, Math.min(h, pan.y));
-  video.style.transform = zoom === 1 ? "" : `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`;
+  for (const element of [video, canvas]) {
+    element.style.transform = zoom === 1 ? "" : `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`;
+  }
 }
 
 function pointAt(finger) {

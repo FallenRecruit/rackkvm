@@ -1,0 +1,45 @@
+"""H.264 for viewers who want less network traffic, encoded by Intel Quick Sync.
+
+uStreamer keeps passing the capture chip's JPEGs through. For each H.264 viewer
+they are also piped into ffmpeg, which encodes them on the GPU through VA-API.
+FLV is used between ffmpeg and us because every frame in it starts with its
+length, so a frame can be sent on as soon as it is complete.
+"""
+import asyncio
+
+CONFIG, KEY, DELTA = 0, 1, 2  # first byte of each message to the browser
+
+
+def command(ffmpeg, device):
+    return [
+        *ffmpeg, "-hide_banner", "-loglevel", "error",
+        "-init_hw_device", f"vaapi=gpu:{device}", "-filter_hw_device", "gpu",
+        "-hwaccel", "vaapi", "-hwaccel_device", "gpu", "-hwaccel_output_format", "vaapi",
+        "-fflags", "nobuffer", "-flags", "low_delay", "-probesize", "32",
+        "-analyzeduration", "0", "-use_wallclock_as_timestamps", "1",
+        "-f", "mpjpeg", "-i", "pipe:0", "-an",
+        # Frames the GPU could not decode are uploaded; the capture chip's 4:2:2
+        # is converted to the 4:2:0 that H.264 players expect.
+        "-vf", "format=nv12|vaapi,hwupload,scale_vaapi=format=nv12",
+        "-fps_mode", "passthrough", "-c:v", "h264_vaapi",
+        "-bf", "0", "-g", "60", "-async_depth", "1",  # nothing held back
+        "-rc_mode", "CQP", "-qp", "24",
+        "-f", "flv", "-flush_packets", "1", "pipe:1",
+    ]
+
+
+async def frames(reader):
+    """Read ffmpeg's FLV output as messages for the browser, until it ends."""
+    try:
+        await reader.readexactly(13)  # file header and the first length field
+        while True:
+            header = await reader.readexactly(11)
+            data = await reader.readexactly(int.from_bytes(header[1:4], "big"))
+            await reader.readexactly(4)
+            # A video tag holding H.264. Byte 1: 0 is the setup record, 1 a frame.
+            if header[0] != 9 or len(data) < 5 or data[0] & 0x0F != 7 or data[1] > 1:
+                continue
+            kind = CONFIG if data[1] == 0 else KEY if data[0] >> 4 == 1 else DELTA
+            yield bytes([kind]) + data[5:]
+    except asyncio.IncompleteReadError:
+        return

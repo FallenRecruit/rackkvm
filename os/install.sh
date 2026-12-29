@@ -12,6 +12,15 @@ apt-get update
 apt-get install -y --no-install-recommends \
     ustreamer python3 python3-aiohttp python3-serial openssl v4l-utils git ca-certificates openssh-client
 
+# H.264 with Intel Quick Sync. Optional: without it the page stays on MJPEG.
+# The non-free driver can encode on more processors, if that component is enabled.
+apt-get install -y --no-install-recommends ffmpeg ||
+    echo "ffmpeg could not be installed; H.264 will not work."
+apt-get install -y --no-install-recommends intel-media-va-driver-non-free ||
+    apt-get install -y --no-install-recommends intel-media-va-driver ||
+    echo "No Intel video driver was installed; H.264 will not work."
+getent group render >/dev/null || groupadd --system render
+
 id multikvm >/dev/null 2>&1 ||
     useradd --system --no-create-home --shell /usr/sbin/nologin multikvm
 

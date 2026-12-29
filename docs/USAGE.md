@@ -141,6 +141,17 @@ The mail password is stored on the box in a file only the service can read, not 
 current one is needed). Light / dark and Sign out are in the sidebar. Changing the password signs that user out everywhere
 else and cancels any unused reset link.
 
+## Video format
+
+The picture is **MJPEG** by default: the capture chip's own frames, with the least delay, but often
+over 100 Mbit/s for a moving 1080p60 screen. Tick **H.264** on the toolbar to have the box's Intel
+Quick Sync encode it instead, which uses a small fraction of that, at the cost of a little delay.
+Each browser remembers its own choice, so you can use MJPEG at your desk and H.264 over Wi-Fi or a
+VPN. Each H.264 viewer runs its own encoder.
+
+H.264 needs Chrome, Edge or another browser with WebCodecs. If it cannot start, the page goes back
+to MJPEG and says so.
+
 ## Sharing a computer
 
 Several people can watch the same computer, but **only one has control** of its keyboard, mouse and

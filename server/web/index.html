@@ -33,6 +33,7 @@
       <button id="macros">Macros</button>
       <button id="screenshot">Screenshot</button>
       <button id="fullscreen">Fullscreen</button>
+      <label class="check" id="h264-choice" title="Uses much less network, with a little more delay" hidden><input type="checkbox" id="h264"> H.264</label>
       <button id="stop" hidden>Stop typing</button>
     </div>
   </div>
@@ -46,6 +47,7 @@
 </header>
 <main id="screen" tabindex="0">
   <img id="video" alt="" draggable="false">
+  <canvas id="canvas" hidden></canvas>
   <div id="ping" title="Network round trip to the KVM box" hidden></div>
   <div id="control" hidden>
     <span id="control-text"></span>
@@ -109,6 +111,7 @@
 </dialog>
 <!-- Holds the phone's on-screen keyboard open. -->
 <textarea id="typing" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-label="Type on the target"></textarea>
+<script src="/h264.js"></script>
 <script src="/app.js"></script>
 <script src="/typing.js"></script>
 <script src="/mobile.js"></script>

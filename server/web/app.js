@@ -1,7 +1,54 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-const screen = $("screen"), video = $("video");
+const screen = $("screen"), video = $("video"), canvas = $("canvas");
+let stopH264 = null;
+
+// The picture is MJPEG in an <img>, or H.264 decoded onto a <canvas>.
+function picture() {
+  return stopH264
+    ? { box: canvas.getBoundingClientRect(), width: canvas.width, height: canvas.height }
+    : { box: video.getBoundingClientRect(), width: video.naturalWidth, height: video.naturalHeight };
+}
+
+function stopPicture() {
+  stopH264?.();
+  stopH264 = null;
+  canvas.hidden = true;
+  canvas.width = canvas.height = 0;  // never leave another computer's picture up
+  video.hidden = false;
+  video.removeAttribute("src");
+  screen.classList.remove("h264");
+}
+
+function startPicture(id) {
+  stopPicture();
+  if (!$("h264").checked) {
+    video.src = `/api/${id}/stream?t=${Date.now()}`;
+    return;
+  }
+  video.hidden = true;
+  canvas.hidden = false;
+  screen.classList.add("h264");
+  stopH264 = playH264(id, canvas, (worked) => {
+    // It never started: go back to MJPEG and say why the box is ticked off.
+    if (!worked) {
+      $("h264").checked = false;
+      note("H.264 is not working here, so MJPEG is being used.");
+    }
+    setTimeout(() => { if (current === id) startPicture(id); }, worked ? 1000 : 0);
+  });
+}
+
+if ("VideoDecoder" in window) {
+  $("h264-choice").hidden = false;
+  try { $("h264").checked = localStorage.getItem("h264") === "on"; } catch { /* off */ }
+}
+$("h264").onchange = () => {
+  try { localStorage.setItem("h264", $("h264").checked ? "on" : "off"); } catch { /* not kept */ }
+  if (current) startPicture(current);
+  screen.focus();
+};
 
 // KeyboardEvent.code -> USB HID usage
 const KEYS = {};
@@ -70,7 +117,7 @@ function connect() {
   };
   socket.onopen = () => {
     // After a dropped connection the picture has stopped too, so load it again.
-    if (dropped) video.src = `/api/${id}/stream?t=${Date.now()}`;
+    if (dropped) startPicture(id);
     dropped = false;
     ping();
   };
@@ -92,7 +139,7 @@ function select(id) {
   leave();
   if (old) old.close();
   connect();
-  video.src = `/api/${id}/stream?t=${Date.now()}`;
+  startPicture(id);
   for (const b of $("targets").children) b.setAttribute("aria-pressed", b.dataset.id === id);
   screen.focus();
 }
@@ -151,10 +198,10 @@ function showRequests(list) {
 
 // A flashing ring where someone without control clicked.
 function showPoint({ x, y, name, colour }) {
-  const box = video.getBoundingClientRect(), outer = screen.getBoundingClientRect();
-  if (!video.naturalWidth) return;
-  const scale = Math.min(box.width / video.naturalWidth, box.height / video.naturalHeight);
-  const w = video.naturalWidth * scale, h = video.naturalHeight * scale;
+  const { box, width, height } = picture(), outer = screen.getBoundingClientRect();
+  if (!width) return;
+  const scale = Math.min(box.width / width, box.height / height);
+  const w = width * scale, h = height * scale;
   const mark = document.createElement("div");
   mark.className = "point";
   mark.style.setProperty("--point", colour);
@@ -201,7 +248,7 @@ async function refresh() {
     current = null;
     socket?.close();
     leave();
-    video.removeAttribute("src");
+    stopPicture();
     $("state").textContent = "Choose a target";
   }
   if (!list.length) $("state").textContent = "No computers are available to you.";
@@ -248,10 +295,10 @@ const locked = () => document.pointerLockElement === screen;
 
 // Position within the picture, allowing for the black bars around it.
 function position(e) {
-  const box = video.getBoundingClientRect();
-  if (!video.naturalWidth) return null;
-  const scale = Math.min(box.width / video.naturalWidth, box.height / video.naturalHeight);
-  const w = video.naturalWidth * scale, h = video.naturalHeight * scale;
+  const { box, width, height } = picture();
+  if (!width) return null;
+  const scale = Math.min(box.width / width, box.height / height);
+  const w = width * scale, h = height * scale;
   const clamp = (v) => Math.min(Math.max(v, 0), 1);
   return {
     x: clamp((e.clientX - box.left - (box.width - w) / 2) / w),

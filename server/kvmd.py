@@ -21,6 +21,7 @@ HERE = Path(__file__).resolve().parent
 # Installed, kvmproto.py sits next to this file; in the repository it is in tools/.
 sys.path.append(str(HERE.parent / "tools"))
 
+import h264  # noqa: E402
 import accounts  # noqa: E402
 import mailer  # noqa: E402
 import devices  # noqa: E402
@@ -185,6 +186,69 @@ async def snapshot(request):
         raise web.HTTPBadGateway()
     finally:
         target.video.release()
+
+
+async def h264_stream(request):
+    """The same picture as stream(), as H.264 over a WebSocket."""
+    target = get_target(request)
+    if not same_origin(request):
+        raise web.HTTPForbidden()
+    ws = web.WebSocketResponse(heartbeat=5, max_msg_size=1024)
+    await ws.prepare(request)
+    app = request.app
+    try:
+        connector, base = await target.video.acquire()
+    except (OSError, RuntimeError) as error:
+        log.error("%s video: %s", target.id, error)
+        await ws.close()
+        return ws
+    app["sockets"][ws] = target.id
+    tasks, encoder = [], None
+
+    async def feed(upstream):  # capture -> ffmpeg
+        async for chunk in upstream.content.iter_any():
+            if target.meter is None:
+                target.meter = ws
+            if target.meter is ws:
+                target.video_bytes += len(chunk)
+            encoder.stdin.write(chunk)
+            await encoder.stdin.drain()
+
+    async def send():  # ffmpeg -> browser
+        async for message in h264.frames(encoder.stdout):
+            if not can_use(request, target.id):  # signed out or access removed
+                break
+            await ws.send_bytes(message)
+
+    async def closed():  # the browser sends nothing; this notices it leaving
+        async for _ in ws:
+            pass
+
+    try:
+        encoder = await asyncio.create_subprocess_exec(
+            *h264.command(app["ffmpeg"], app["gpu"]),
+            stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE)
+        timeout = aiohttp.ClientTimeout(total=None, sock_read=30)
+        async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
+            async with session.get(f"{base}/stream") as upstream:
+                tasks = [asyncio.create_task(job) for job in (feed(upstream), send(), closed())]
+                await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+    except (OSError, aiohttp.ClientError, asyncio.TimeoutError) as error:
+        log.error("%s H.264: %s", target.id, error)
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        if encoder:
+            if encoder.returncode is None:
+                encoder.kill()
+            await encoder.wait()
+        if target.meter is ws:
+            target.meter = None
+        app["sockets"].pop(ws, None)
+        target.video.release()
+        await ws.close()
+    return ws
 
 
 async def get_macros(request):
@@ -652,6 +716,9 @@ def make_app(config, password):
     app["settings_lock"] = asyncio.Lock()
     app["login_lock"] = asyncio.Lock()
     app["run_dir"], app["binary"] = run_dir, binary
+    ffmpeg = config.get("ffmpeg", "ffmpeg")
+    app["ffmpeg"] = ffmpeg if isinstance(ffmpeg, list) else [ffmpeg]
+    app["gpu"] = config.get("gpu", "/dev/dri/renderD128")
     state = Path(config.get("state_dir", "/var/lib/multikvm"))
     app["users"] = Users(state / "users.json")
     app["mail_file"] = state / "mail.json"
@@ -674,6 +741,7 @@ def make_app(config, password):
     app.router.add_get("/api/settings", get_settings)
     app.router.add_put("/api/settings", put_settings)
     app.router.add_get("/api/{id}/stream", stream)
+    app.router.add_get("/api/{id}/h264", h264_stream)
     app.router.add_get("/api/{id}/ws", websocket)
     app.router.add_get("/api/{id}/snapshot", snapshot)
     app.router.add_get("/api/macros", get_macros)

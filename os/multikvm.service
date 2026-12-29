@@ -5,7 +5,7 @@ Wants=network-online.target
 
 [Service]
 User=multikvm
-SupplementaryGroups=video dialout
+SupplementaryGroups=video dialout render
 ExecStart=/usr/bin/python3 /opt/multikvm/kvmd.py
 Restart=always
 RestartSec=2
