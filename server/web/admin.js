@@ -359,7 +359,7 @@ loadMail();
     say(shown.length ? "" : entries.length ? "Nothing in this category." : "Nothing has been changed yet.");
     document.getElementById("audit").replaceChildren(...shown.map((e) => {
       const row = document.createElement("tr");
-      for (const text of [new Date(e.time * 1000).toLocaleString(), e.user, e.address, e.action]) {
+      for (const text of [new Date(e.time * 1000).toLocaleString(), e.user, e.address, category(e.action), e.action]) {
         row.append(Object.assign(document.createElement("td"), { textContent: text }));
       }
       return row;

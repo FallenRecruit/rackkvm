@@ -227,7 +227,7 @@ is installed again.
 ## Audit log
 
 **Settings**, **Audit log** (administrators) lists changes made on the settings pages: when, who,
-from which address and what, and can be filtered by category. It covers users and their computers, computer and email settings,
+from which address, the category and what, and can be filtered by category. It covers users and their computers, computer and email settings,
 passwords and personal preferences, the certificate, backups, restores, factory reset, updates and
 power. It shows the newest 500; older entries are trimmed once the file passes 1 MB, keeping 2000. Passwords
 and keys are never recorded. The pages cannot edit or clear it, a factory reset or restore leaves
