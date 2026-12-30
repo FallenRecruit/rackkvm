@@ -170,6 +170,8 @@ aside .brand { padding: 0 .75rem; font-size: 21px; }
 .title { display: flex; gap: 1rem; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; }
 .title h1 { margin: 0; font-size: 28px; }
 .title p { margin: .2rem 0 0; color: var(--muted); }
+.audit-tools { display: flex; gap: .5rem; flex: none; }
+.settings .audit-tools select { width: auto; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 30px; margin-bottom: 1.25rem; }
 .split { display: grid; grid-template-columns: 14rem minmax(0, 28rem); gap: 1rem 2rem; }
 .split > * { min-width: 0; overflow-wrap: anywhere; }

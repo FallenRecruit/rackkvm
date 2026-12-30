@@ -9,6 +9,7 @@
   .account { flex-direction: row; flex-wrap: wrap; align-items: center; margin: 0 .5rem; }
   .settings main { padding: 1rem; }
   .split { grid-template-columns: minmax(0, 1fr); }
+  .title:has(.audit-tools) { flex-wrap: wrap; }
 }
 
 @media (pointer: coarse), (max-width: 700px) {

@@ -263,12 +263,26 @@ loadMail();
 (() => {
   const say = (text) => { document.getElementById("audit-message").textContent = text; };
 
-  async function load() {
-    const response = await fetch("/api/audit");
-    if (!response.ok) { say("Could not load the log. Log in again?"); return; }
-    const entries = await response.json();
-    say(entries.length ? "" : "Nothing has been changed yet.");
-    document.getElementById("audit").replaceChildren(...entries.map((e) => {
+  // Worked out from the wording, so entries made before this filter sort too.
+  const CATEGORIES = [
+    ["Users", /^(Added user|Removed user|Sent .* a password link|Set the computers for|Set up the box)/],
+    ["Personal settings", /^(Changed their|Set a password from)/],
+    ["Computers", /^Computers:/],
+    ["Email", /^Changed the email settings/],
+    ["Certificate", /certificate/],
+    ["Updates and power", /^(Started a software update|Rebooted|Shut down)/],
+    ["Backup and reset", /^(Downloaded a backup|Restored a backup|Factory reset)/],
+  ];
+  const category = (action) => (CATEGORIES.find(([, pattern]) => pattern.test(action)) || ["Other"])[0];
+  const picker = document.getElementById("audit-category");
+  picker.append(new Option("All categories", ""),
+    ...CATEGORIES.map(([name]) => new Option(name)));
+  let entries = [];
+
+  function show() {
+    const shown = entries.filter((e) => !picker.value || category(e.action) === picker.value);
+    say(shown.length ? "" : entries.length ? "Nothing in this category." : "Nothing has been changed yet.");
+    document.getElementById("audit").replaceChildren(...shown.map((e) => {
       const row = document.createElement("tr");
       for (const text of [new Date(e.time * 1000).toLocaleString(), e.user, e.address, e.action]) {
         row.append(Object.assign(document.createElement("td"), { textContent: text }));
@@ -277,6 +291,14 @@ loadMail();
     }));
   }
 
+  async function load() {
+    const response = await fetch("/api/audit");
+    if (!response.ok) { say("Could not load the log. Log in again?"); return; }
+    entries = await response.json();
+    show();
+  }
+
+  picker.onchange = show;
   document.getElementById("audit-refresh").onclick = load;
   // Fresh each time the category is opened.
   addEventListener("hashchange", () => { if (location.hash === "#audit") load(); });
