@@ -102,7 +102,10 @@ header.floating-panel { flex-wrap: wrap; }
 /* Not on phones, where mobile.css lays these out its own way. */
 @media (min-width: 701px) and (pointer: fine) {
   header.floating-panel #bottom { flex-wrap: wrap; }
-  .floating-panel #tools { flex: 1 1 14rem; }
+  /* The buttons keep their width, and what was to the right drops underneath. */
+  .floating-panel #tools { flex: 1 1 max-content; }
+  #bottom.floating-panel #tools { max-width: calc(100% - 2.75rem); margin-right: 0; }  /* room for the handle */
+  .floating-panel #readouts { display: flex; flex-wrap: wrap; gap: .35rem; align-items: flex-end; }
   #bottom.floating-panel #drag { align-self: stretch; }
 }
 .floating-panel #resize { display: block; position: absolute; right: 0; bottom: 0; width: 1.6rem; height: 1.6rem; min-height: 0; padding: .2rem; border: 0; background: none; cursor: ew-resize; touch-action: none; }
@@ -126,7 +129,14 @@ header.floating-panel { flex-wrap: wrap; }
 .lamps span.warn::before { background: var(--warn); }
 #tools { flex: 1; min-width: 0; gap: .5rem .9rem; margin-right: .55rem; }
 #tools .group + .group { padding-left: .9rem; border-left: 1px solid var(--line); }
-.check { display: inline-flex; align-items: center; gap: .45rem; font-size: 15px; color: var(--muted); padding: 0 .35rem; cursor: pointer; }
+/* A checkbox that looks and lights up like the buttons beside it. */
+.toggle { position: relative; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; line-height: 1.2; min-height: 44px; padding: .35rem 1rem; background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius); white-space: nowrap; cursor: pointer; user-select: none; transition: background-color .12s, border-color .12s; }
+.toggle:hover { background: var(--hover); border-color: var(--line-strong); }
+.toggle:has(:checked) { border-color: var(--accent); background: var(--tint); color: var(--tint-text); }
+.toggle:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 4px; }
+.toggle input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+/* Only a box of its own in a floating panel; elsewhere its contents sit in the bar. */
+#readouts { display: contents; }
 main { position: relative; flex: 1; min-height: 0; outline: none; background: #000; }
 main:focus { box-shadow: inset 0 0 0 2px var(--accent); }
 #screen:not(.h264):has(> #video:not([src]))::after { content: "Select a computer to start"; position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; text-align: center; color: var(--muted); background: var(--bg); }

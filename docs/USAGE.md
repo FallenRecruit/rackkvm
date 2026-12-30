@@ -43,8 +43,8 @@ computer, use **Paste**.
 
 **Normal mode:** the target's pointer follows yours over the video.
 
-**Relative mouse:** for BIOS screens, games or anything where the pointer misbehaves. Tick the
-box, then click the video to capture your mouse. Press Esc to release it.
+**Relative mouse:** for BIOS screens, games or anything where the pointer misbehaves. Press its
+button, then click the video to capture your mouse. Press Esc to release it.
 
 ## Power
 
@@ -178,7 +178,7 @@ else and cancels any unused reset link.
 ## Video format
 
 The picture is **MJPEG** by default: the capture chip's own frames, with the least delay, but often
-over 100 Mbit/s for a moving 1080p60 screen. Tick **H.264** on the toolbar to have the box's Intel
+over 100 Mbit/s for a moving 1080p60 screen. Press **H.264** on the toolbar to have the box's Intel
 Quick Sync encode it instead, which uses a small fraction of that, at the cost of a little delay.
 Each browser remembers its own choice, so you can use MJPEG at your desk and H.264 over Wi-Fi or a
 VPN. Each H.264 viewer runs its own encoder.
@@ -287,7 +287,7 @@ you need the box's power button to start it again.
 | Two-finger swipe up or down | Scroll |
 | Pinch | Zoom. While zoomed, two fingers move the view instead of scrolling. |
 
-With **Relative mouse** ticked, the screen works like a laptop trackpad.
+With **Relative mouse** on, the screen works like a laptop trackpad.
 
 **Keyboard** opens the phone's keyboard with a row of extra keys. Ctrl, Alt, Shift and Win
 stay lit until the next key, so tap **Ctrl** and then `c` for Ctrl+C. Autocorrect and

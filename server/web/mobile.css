@@ -15,7 +15,7 @@
 @media (pointer: coarse), (max-width: 700px) {
   header { gap: .4rem; padding: .45rem; }
   header > .brand { display: none; }
-  button, a.button { min-height: 2.4rem; }
+  button, a.button, .toggle { min-height: 2.4rem; }
   nav { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; }
   nav button { flex: none; }
   #toggles { display: flex; }
