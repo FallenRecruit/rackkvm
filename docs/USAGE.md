@@ -163,7 +163,7 @@ else and cancels any unused reset link.
 
 - **Pointer colour:** the ring others see when you point something out.
 - **Settings menu on phones:** a row you scroll sideways, or a drop-down list.
-- **Main page button:** the **Settings** button, or a user icon whose menu has Settings, Light / dark
+- **Top right button** (under **Main page**, with the next few choices): the **Settings** button, or a user icon whose menu has Settings, Light / dark
   and Sign out. On a phone the icon stays on the top line.
 - **Top bars:** fixed, or floating over the picture as one panel, so the picture gets the whole
   window. Drag it by the dotted handle, and drag its bottom right corner to make it wider or narrower (the

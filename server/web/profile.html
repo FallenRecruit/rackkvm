@@ -36,26 +36,27 @@
     <option value="scroll">A row you scroll sideways</option>
     <option value="dropdown">A drop-down list</option>
   </select></label></div></div>
-  <div class="card split"><div><h2>Main page button</h2><p class="hint">What sits at the top right of the main page.</p></div>
-  <div class="facts"><label>Show <select id="top-button">
-    <option value="settings">A Settings button</option>
-    <option value="icon">A user icon with a menu</option>
-  </select></label></div></div>
-  <div class="card split"><div><h2>Top bars</h2><p class="hint">Fixed above the picture, or floating over it as one panel that you drag by the dotted handle. Each browser remembers where you left it.</p></div>
-  <div class="facts"><label>Keep them <select id="bars">
-    <option value="fixed">Fixed at the top</option>
-    <option value="floating">Floating and movable</option>
-  </select></label></div></div>
-  <div class="card split"><div><h2>Fade floating bars</h2><p class="hint">Hide the floating panel while the pointer is away from it. It comes back when you move near. Applies when the top bars are floating.</p></div>
-  <div class="facts"><label>Fade them <select id="fade">
-    <option value="never">Never</option>
-    <option value="away">When the pointer is away</option>
-  </select></label></div></div>
-  <div class="card split"><div><h2>Status lights</h2><p class="hint">How the lights sit in their two boxes on the main page.</p></div>
-  <div class="facts"><label>Arrange them <select id="lamps">
-    <option value="stacked">Stacked</option>
-    <option value="row">Side by side</option>
-  </select></label></div></div>
+  <div class="card split"><div><h2>Main page</h2><p class="hint">The buttons, bars and lights around the picture.</p></div>
+  <div class="facts settings-group">
+    <div><label>Top right button <select id="top-button">
+      <option value="settings">A Settings button</option>
+      <option value="icon">A user icon with a menu</option>
+    </select></label></div>
+    <div><label>Top bars <select id="bars">
+      <option value="fixed">Fixed at the top</option>
+      <option value="floating">Floating and movable</option>
+    </select></label>
+    <p class="hint">Floating makes one panel over the picture that you drag by the dotted handle. Each browser remembers where you left it.</p></div>
+    <div><label>Fade floating bars <select id="fade">
+      <option value="never">Never</option>
+      <option value="away">When the pointer is away</option>
+    </select></label>
+    <p class="hint">Hides the floating panel until the pointer comes near. Only applies when the bars are floating.</p></div>
+    <div><label>Status lights <select id="lamps">
+      <option value="stacked">Stacked</option>
+      <option value="row">Side by side</option>
+    </select></label></div>
+  </div></div>
   </section>
 
   <section data-section="video">
