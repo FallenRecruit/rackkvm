@@ -103,10 +103,7 @@ header.floating-panel { flex-wrap: wrap; }
 @media (min-width: 701px) and (pointer: fine) {
   header.floating-panel #bottom { flex-wrap: wrap; }
   .floating-panel #tools { flex: 1 1 14rem; }
-  /* On its own: the buttons get the width beside the handle, power and lights go below. */
-  #bottom.floating-panel #tools { flex-basis: calc(100% - 4rem); margin-right: 0; }
   #bottom.floating-panel #drag { align-self: stretch; }
-  #bottom.floating-panel #switches { margin-left: auto; }
 }
 .floating-panel #resize { display: block; position: absolute; right: 0; bottom: 0; width: 1.6rem; height: 1.6rem; min-height: 0; padding: .2rem; border: 0; background: none; cursor: ew-resize; touch-action: none; }
 #resize svg { width: 100%; height: 100%; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
