@@ -50,6 +50,13 @@
   --danger-tint: #35191f;
   --toast: #232b3a;
 }
+/* A slim rounded bar with no arrow buttons. Chrome ignores these rules if the
+   standard properties are set too, so those are only for other browsers. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--line-strong) padding-box; border: 2px solid transparent; border-radius: 6px; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--muted); }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; } }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; height: 100vh; overflow: hidden; display: flex; flex-direction: column; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
@@ -276,7 +283,9 @@ button { touch-action: manipulation; }
 .settings-group { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: stretch; gap: 1.1rem; align-content: start; }
 .settings-group label { width: 100%; }
 .settings-group p { margin: .35rem 0 0; }
-#changelog { list-style: none; margin: 0; padding: 0; max-height: 22rem; overflow-y: auto; }
+/* Long text, so it takes the whole card rather than the usual narrow column. */
+@media (min-width: 761px) { .changelog-card { grid-template-columns: 14rem minmax(0, 1fr); } }
+#changelog { justify-self: stretch; list-style: none; margin: 0; padding: 0 .75rem 0 0; max-height: 22rem; overflow-y: auto; }
 #changelog li { padding: .5rem 0; border-bottom: 1px solid var(--line); }
 #changelog li:last-child { border-bottom: 0; }
 #changelog small { display: block; color: var(--muted); }
