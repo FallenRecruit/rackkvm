@@ -109,7 +109,7 @@ and see every category under **Settings**.
 **First time:** the login page asks for the install password, then creates the first administrator.
 The install password is not used after that.
 
-The sidebar on those pages lists the categories: **My account**, **Preferences**, **Video**, **Status**, **Computers**,
+The sidebar on those pages lists the categories: **My account**, **Preferences**, **Video**, **Status**, **Devices**,
 **Users**, **Email**, **Certificate**, **Audit log**, **Updates and power**, and **Backup and reset**. **Light / dark** switches the
 colours; each browser remembers its choice.
 
@@ -246,7 +246,7 @@ For administrators, **Settings** (under **Menu** on a phone) also covers the fol
 and each browser remembers whether it is on), and an estimate of
 the USB traffic from each computer's capture device and serial adapter.
 
-**Computers:** add, rename or remove computers and choose each one's capture device and serial
+**Devices:** add, rename or remove computers and choose each one's capture device and serial
 adapter. Press **Save changes** to apply. Changing a computer's devices disconnects anyone viewing it;
 others are not affected. Removing all computers is allowed.
 
@@ -255,7 +255,8 @@ installs the newest version from your repository. It disconnects everyone, and y
 afterwards. Setting it up is covered in the
 [installation guide](INSTALL.md#update-from-the-web-page).
 
-**KVM box:** reboots or shuts down the KVM box, not the computers it controls. After a shutdown
+**KVM box:** reboots or shuts down the KVM box, not the computers it controls; you type `reboot`
+or `shutdown` to confirm. After a shutdown
 you need the box's power button to start it again.
 
 ## Phone and tablet

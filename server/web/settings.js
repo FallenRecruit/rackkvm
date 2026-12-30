@@ -201,23 +201,42 @@ setInterval(status, 2000);
 // ----------------------------------------------------------------- KVM box
 
 const POWER = {
-  reboot: ["Reboot the KVM box? Anyone using it will be disconnected.",
-           "Rebooting. Reload this page in a minute and log in again."],
-  poweroff: ["Shut down the KVM box? You cannot turn it back on from this page.",
-             "Shutting down. Use the power button on the box to start it again."],
+  reboot: { title: "Reboot", word: "reboot",
+    question: "Reboot the KVM box? Anyone using it will be disconnected.",
+    done: "Rebooting. Reload this page in a minute and log in again." },
+  poweroff: { title: "Shut down", word: "shutdown",
+    question: "Shut down the KVM box? You cannot turn it back on from this page.",
+    done: "Shutting down. Use the power button on the box to start it again." },
 };
+let chosen;
+// Phones like to capitalise, and "shut down" is a fair way to type it.
+const typed = () => $("power-word").value.replace(/\s/g, "").toLowerCase() === POWER[chosen].word;
+$("power-word").oninput = () => { $("power-go").disabled = !typed(); };
+
 for (const button of document.querySelectorAll("[data-power]")) {
-  button.onclick = async () => {
-    const [question, done] = POWER[button.dataset.power];
-    if (!confirm(question)) return;
-    const response = await request("/api/power", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: button.dataset.power }),
-    });
-    $("power-status").textContent = response.ok ? done : await response.text();
+  button.onclick = () => {
+    chosen = button.dataset.power;
+    const { title, word, question } = POWER[chosen];
+    $("power-title").textContent = $("power-go").textContent = title;
+    $("power-go").className = chosen === "poweroff" ? "danger" : "primary";
+    $("power-question").textContent = question;
+    $("power-prompt").textContent = `Type ${word} to confirm`;
+    $("power-word").value = "";
+    $("power-go").disabled = true;
+    $("power-confirm").returnValue = "";
+    $("power-confirm").showModal();
   };
 }
+
+$("power-confirm").onclose = async () => {
+  if ($("power-confirm").returnValue !== "go" || !typed()) return;
+  const response = await request("/api/power", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: chosen }),
+  });
+  $("power-status").textContent = response.ok ? POWER[chosen].done : await response.text();
+};
 
 load();
 updateStatus();

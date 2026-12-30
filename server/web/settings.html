@@ -22,7 +22,7 @@
   </section>
 
   <section data-section="computers">
-  <div class="title"><div><h1>Computers</h1><p>To tell devices apart, plug in one computer's capture device and serial adapter, press Rescan, and add it. Then plug in the next.</p></div></div>
+  <div class="title"><div><h1>Devices</h1><p>To tell devices apart, plug in one computer's capture device and serial adapter, press Rescan, and add it. Then plug in the next.</p></div></div>
   <form id="form">
     <div id="computers"></div>
     <div class="actions">
@@ -53,6 +53,18 @@
   </div></div>
   </section>
 </main>
+
+<dialog id="power-confirm">
+  <h2 id="power-title"></h2>
+  <form method="dialog">
+    <p id="power-question"></p>
+    <label><span id="power-prompt"></span> <input id="power-word" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <div class="actions">
+      <button id="power-go" value="go"></button>
+      <button value="cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
 
 <template id="computer">
   <fieldset class="card">

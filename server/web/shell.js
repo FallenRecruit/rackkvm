@@ -8,7 +8,7 @@
     ["/profile.html", "preferences", "Preferences", "M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M14 4v4M8 10v4M18 16v4"],
     ["/profile.html", "video", "Video", "M2 6h14v12H2zM16 10l6-4v12l-6-4"],
     ["/settings.html", "status", "Status", "M3 12h4l3-8 4 16 3-8h4"],
-    ["/settings.html", "computers", "Computers", "M3 4h18v12H3zM8 21h8M12 16v5"],
+    ["/settings.html", "computers", "Devices", "M3 4h18v12H3zM8 21h8M12 16v5"],
     ["/admin.html", "users", "Users", "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"],
     ["/admin.html", "email", "Email", "M3 5h18v14H3zM3 7l9 6 9-6"],
     ["/admin.html", "certificate", "Certificate", "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-4.5"],

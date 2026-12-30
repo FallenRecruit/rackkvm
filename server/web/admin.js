@@ -267,7 +267,7 @@ loadMail();
   const CATEGORIES = [
     ["Users", /^(Added user|Removed user|Sent .* a password link|Set the computers for|Set up the box)/],
     ["Personal settings", /^(Changed their|Set a password from)/],
-    ["Computers", /^Computers:/],
+    ["Devices", /^Computers:/],
     ["Email", /^Changed the email settings/],
     ["Certificate", /certificate/],
     ["Updates and power", /^(Started a software update|Rebooted|Shut down)/],
