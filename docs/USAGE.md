@@ -169,6 +169,8 @@ else and cancels any unused reset link.
   window. Drag it by the dotted handle, and drag its bottom right corner to make it wider or narrower (the
   buttons rearrange to suit). Double-click the dotted handle to put it back. Each browser
   remembers where it was left. **Fullscreen** still shows the picture only.
+  Or float only the Remote System Tool Bar: the KVM Bar stays fixed at the top and the tool bar
+  becomes its own panel. On phones and touch screens the tool bar stays in the **Menu** instead.
 - **Fade floating bars:** hides the floating panel while the pointer is away from it, and brings it
   back when you move near. On a touch screen, the first tap where it was only brings it back.
 - **Status lights:** stacked or side by side.

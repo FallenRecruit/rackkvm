@@ -91,21 +91,26 @@ nav button.blink::before { background: var(--warn); }
 #note { font-size: 15px; color: var(--warn); }
 #note:empty { display: none; }
 #drag, #resize { display: none; }
-body.floating header { position: fixed; z-index: 5; width: min(46rem, calc(100vw - 1rem)); max-width: calc(100vw - 1rem); border: 1px solid var(--line-strong); border-radius: 12px; }
-body.floating #drag { display: inline-flex; align-items: center; justify-content: center; padding: 0 .35rem; cursor: grab; touch-action: none; }
-body.floating #drag:active { cursor: grabbing; }
-body.floating header { transition: opacity .35s; padding-bottom: 1.1rem; }
-body.floating header.faded { opacity: 0; transition: opacity 1.2s ease-in .2s; }
+.floating-panel { position: fixed; z-index: 5; width: min(46rem, calc(100vw - 1rem)); max-width: calc(100vw - 1rem); border: 1px solid var(--line-strong); border-radius: 12px; padding-bottom: 1.1rem; transition: opacity .35s; }
+.floating-panel #drag { display: inline-flex; align-items: center; justify-content: center; padding: 0 .35rem; cursor: grab; touch-action: none; }
+.floating-panel #drag:active { cursor: grabbing; }
+.floating-panel.faded { opacity: 0; transition: opacity 1.2s ease-in .2s; }
 /* Narrowed, the rows wrap instead of squeezing each other. */
-body.floating header { flex-wrap: wrap; }
+header.floating-panel { flex-wrap: wrap; }
+/* The tool bar on its own needs the panel's look, which it otherwise gets from the header. */
+#bottom.floating-panel { width: min(46rem, calc(100vw - 1rem)); flex-wrap: wrap; padding: .55rem .8rem 1.1rem; background: var(--surface); border: 1px solid var(--line-strong); }
 /* Not on phones, where mobile.css lays these out its own way. */
 @media (min-width: 701px) and (pointer: fine) {
-  body.floating #bottom { flex-wrap: wrap; }
-  body.floating #tools { flex: 1 1 14rem; }
+  header.floating-panel #bottom { flex-wrap: wrap; }
+  .floating-panel #tools { flex: 1 1 14rem; }
+  /* On its own: the buttons get the width beside the handle, power and lights go below. */
+  #bottom.floating-panel #tools { flex-basis: calc(100% - 4rem); margin-right: 0; }
+  #bottom.floating-panel #drag { align-self: stretch; }
+  #bottom.floating-panel #switches { margin-left: auto; }
 }
-body.floating #resize { display: block; position: absolute; right: 0; bottom: 0; width: 1.6rem; height: 1.6rem; min-height: 0; padding: .2rem; border: 0; background: none; cursor: ew-resize; touch-action: none; }
+.floating-panel #resize { display: block; position: absolute; right: 0; bottom: 0; width: 1.6rem; height: 1.6rem; min-height: 0; padding: .2rem; border: 0; background: none; cursor: ew-resize; touch-action: none; }
 #resize svg { width: 100%; height: 100%; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
-body.floating header.faded * { pointer-events: none; }
+.floating-panel.faded * { pointer-events: none; }
 #drag svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
 #app { margin-left: auto; }
 #user-menu { position: relative; }

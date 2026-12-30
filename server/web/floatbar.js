@@ -1,28 +1,29 @@
 "use strict";
 
-// The optional floating toolbar: both top bars as one panel over the picture,
-// dragged by its handle and resized by its corner. Where it was left and how wide
-// are remembered in this browser, since they depend on the size of the screen.
+// The optional floating toolbar: both top bars as one panel over the picture, or
+// only the lower one, dragged by its handle and resized by its corner. Where it was
+// left and how wide are remembered in this browser, since they depend on the screen.
 (() => {
-  const bar = document.querySelector("header");
+  const top = document.querySelector("header");
+  const tools = document.getElementById("bottom");
+  // Phones fold the tool bar into their Menu, so there is nothing to split off.
+  const phone = matchMedia("(pointer: coarse), (max-width: 700px)");
+  let bar = null;  // whichever is floating, if either
   const handle = document.getElementById("drag");
   const corner = document.getElementById("resize");
-  const KEY = "toolbarAt", EDGE = 8;
+  const EDGE = 8, NARROWEST = 260;  // pixels
+  // The two kinds of panel are different shapes, so each has its own place.
+  let KEY, WIDTH_KEY;
   let at = null;  // null: top centre
-  try { at = JSON.parse(localStorage.getItem(KEY)); } catch { /* start at the top */ }
   // The width sets the shape: the buttons wrap, and the height follows.
-  const WIDTH_KEY = "toolbarWidth", NARROWEST = 260;  // pixels
-  let width = Number(localStorage.getItem(WIDTH_KEY)) || null;  // null: the usual width
+  let width = null;  // null: the usual width
 
   // Keep all of it on screen, or as much as fits.
   function place() {
-    if (!document.body.classList.contains("floating")) {
-      bar.style.left = bar.style.top = bar.style.width = "";
-      return;
-    }
+    if (!bar) return;
     bar.style.width = width ? `${width}px` : "";  // the style sheet keeps it on screen
     const room = { x: innerWidth - bar.offsetWidth, y: innerHeight - bar.offsetHeight };
-    const want = at ?? { x: room.x / 2, y: EDGE };
+    const want = at ?? { x: room.x / 2, y: bar === top ? EDGE : top.offsetHeight + EDGE };
     bar.style.left = `${Math.max(0, Math.min(want.x, room.x))}px`;
     bar.style.top = `${Math.max(0, Math.min(want.y, room.y))}px`;
   }
@@ -96,12 +97,14 @@
   let fading = false;
 
   function show(yes) {
+    if (!bar) return;
     // Never while in use: being dragged, a menu open, or worked from the keyboard.
     const busy = grip || stretch !== null || !document.getElementById("user-panel").hidden || bar.querySelector(":focus-visible");
     bar.classList.toggle("faded", !yes && fading && !busy);
   }
 
   function near(x, y) {
+    if (!bar) return false;
     const box = bar.getBoundingClientRect();
     return x > box.left - NEAR && x < box.right + NEAR && y > box.top - NEAR && y < box.bottom + NEAR;
   }
@@ -116,15 +119,41 @@
   document.documentElement.addEventListener("pointerleave", (e) => {
     if (e.pointerType === "mouse") show(false);
   });
-  bar.addEventListener("focusin", () => show(true));
+  top.addEventListener("focusin", () => show(true));
 
   addEventListener("resize", place);
-  new ResizeObserver(place).observe(bar);  // Menu opened, lights appeared, and so on
+  const watch = new ResizeObserver(place);  // Menu opened, lights appeared, and so on
+  watch.observe(top);
+  watch.observe(tools);
 
-  window.floatBars = (on, fade) => {
-    fading = on && fade;
-    show(true);
-    document.body.classList.toggle("floating", on);
+  let mode = "fixed", wantsFade = false;
+
+  function apply() {
+    const next = mode === "floating" ? top : mode === "tools" && !phone.matches ? tools : null;
+    for (const panel of [top, tools]) {
+      panel.classList.remove("floating-panel", "faded");
+      panel.style.left = panel.style.top = panel.style.width = "";
+    }
+    bar = next;
+    fading = !!bar && wantsFade;
+    document.body.classList.toggle("floating", bar === top);
+    if (!bar) return;
+    const name = bar === top ? "toolbar" : "tools";
+    KEY = `${name}At`;
+    WIDTH_KEY = `${name}Width`;
+    at = null;
+    try { at = JSON.parse(localStorage.getItem(KEY)); } catch { /* start at the top */ }
+    width = Number(localStorage.getItem(WIDTH_KEY)) || null;
+    bar.classList.add("floating-panel");
+    bar.prepend(handle);
+    bar.append(corner);
     place();
+  }
+  phone.addEventListener("change", apply);
+
+  window.floatBars = (chosen, fade) => {
+    mode = chosen;
+    wantsFade = fade;
+    apply();
   };
 })();
