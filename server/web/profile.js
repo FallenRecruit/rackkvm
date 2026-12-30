@@ -69,6 +69,43 @@
     toast(response.ok ? "Pointer colour saved" : "Could not save the colour");
   };
 
+  const choose = document.getElementById("shot-choose");
+  const forget = document.getElementById("shot-clear");
+  function showFolder(folder) {
+    document.getElementById("shot-folder").textContent = folder ? folder.name : "your downloads";
+    forget.hidden = !folder;
+  }
+  choose.disabled = !shotFolder.supported;
+  const setup = shotFolder.help({ ua: navigator.userAgent, brave: !!navigator.brave,
+    touch: navigator.maxTouchPoints, supported: shotFolder.supported });
+  document.getElementById("shot-browser").textContent = `Setting it up in ${setup.browser}:`;
+  document.getElementById("shot-steps").replaceChildren(...setup.steps.map(
+    (step) => Object.assign(document.createElement("li"), { textContent: step })));
+  if (setup.copy) {
+    // Pages may not link to a browser's own pages, so it has to be pasted.
+    const address = document.getElementById("shot-address");
+    address.hidden = false;
+    address.querySelector("code").textContent = setup.copy;
+    address.querySelector("button").onclick = () => navigator.clipboard.writeText(setup.copy)
+      .then(() => toast("Address copied"), () => toast("Could not copy it; select it instead"));
+  }
+  shotFolder.get().then(showFolder);
+  choose.onclick = async () => {
+    try {
+      const folder = await showDirectoryPicker({ id: "screenshots", mode: "readwrite", startIn: "pictures" });
+      await shotFolder.set(folder);
+      showFolder(folder);
+      toast("Screenshot folder saved");
+    } catch (error) {
+      if (error.name !== "AbortError") toast("Could not use that folder");  // AbortError: cancelled
+    }
+  };
+  forget.onclick = async () => {
+    await shotFolder.clear();
+    showFolder(null);
+    toast("Screenshots will download");
+  };
+
   form.onsubmit = async (e) => {
     e.preventDefault();
     const { current, password, again } = Object.fromEntries(new FormData(form));

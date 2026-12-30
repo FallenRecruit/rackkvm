@@ -70,6 +70,12 @@ keystrokes, so click where it should go on the target first.
 
 **Screenshot** downloads the current picture as a JPEG named after the target and time (UTC).
 
+To save straight into a folder, go to **Settings**, **Preferences**, **Screenshots**, **Choose
+folder**. This works in Chrome and Edge on a computer, and in Brave once
+`brave://flags/#file-system-access-api` is on. It is remembered by that browser only. The browser may
+ask to allow access again after a restart. If the folder cannot be written to, the picture is
+downloaded instead. The box shows the steps for the browser you are using.
+
 ## Macros
 
 A macro is a saved list of steps. Click **Macros**, enter a name and steps, then **Save**.

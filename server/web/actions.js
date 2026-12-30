@@ -36,14 +36,37 @@ pasteDialog.addEventListener("close", () => {
 
 // ---------------------------------------------------------------- Screenshot
 
+// Read ahead, so that asking for permission still counts as part of the click.
+let folder = null;
+const findFolder = () => shotFolder.get().then((found) => { folder = found; });
+findFolder();
+addEventListener("pageshow", findFolder);  // back from changing it in Preferences
+addEventListener("focus", findFolder);     // or changed in another tab
+
 $("screenshot").onclick = async () => {
   if (!current) { note("Choose a target first"); return; }
   const id = current;
+  let target = folder;
+  try {
+    if (target && !await shotFolder.allowed(target)) target = null;
+  } catch {
+    target = null;
+  }
   const response = await fetch(`/api/${id}/snapshot`);
   if (!response.ok) { note("Screenshot failed"); return; }
+  const blob = await response.blob();
+  const name = `${id}-${new Date().toISOString().slice(0, 19).replace(/:/g, "-")}`;
+  if (target) {
+    try {
+      note(`Saved ${await shotFolder.save(target, name, blob)} to ${target.name}`);
+      screen.focus();
+      return;
+    } catch { /* moved, deleted or full: download it instead */ }
+  }
+  if (folder) note("Could not save to your folder, so it was downloaded");
   const link = document.createElement("a");
-  link.href = URL.createObjectURL(await response.blob());
-  link.download = `${id}-${new Date().toISOString().slice(0, 19).replace(/:/g, "-")}.jpg`;
+  link.href = URL.createObjectURL(blob);
+  link.download = `${name}.jpg`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
   screen.focus();

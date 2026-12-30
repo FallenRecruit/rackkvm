@@ -58,6 +58,17 @@
       <option value="row">Side by side</option>
     </select></label></div>
   </div></div>
+  <div class="card split"><div><h2>Screenshots</h2><p class="hint">Where the Screenshot button puts pictures. This is remembered by this browser, not by your account.</p></div>
+  <div class="facts">
+    <p>Saved to: <strong id="shot-folder">your downloads</strong></p>
+    <div class="actions">
+      <button type="button" id="shot-choose">Choose folder</button>
+      <button type="button" id="shot-clear" hidden>Use downloads</button>
+    </div>
+    <p id="shot-browser"></p>
+    <ol class="hint" id="shot-steps"></ol>
+    <div class="actions" id="shot-address" hidden><code></code> <button type="button">Copy</button></div>
+  </div></div>
   </section>
 
   <section data-section="video">
@@ -88,6 +99,7 @@
   </section>
 </main>
 <script src="/shell.js"></script>
+<script src="/shots.js"></script>
 <script src="/profile.js"></script>
 </body>
 </html>
