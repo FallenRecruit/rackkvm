@@ -54,6 +54,28 @@ function addComputer(target) {
 }
 
 const boxes = () => [...$("computers").children];
+let savedIds = [];
+
+// The ID is what user access and addresses hang off, so it is made once, from the
+// first name saved, and never changes. A removed computer's ID is not handed on
+// in the same save, or its users would get the new one.
+function newId(name, used) {
+  const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 20).replace(/^-+|-+$/g, "") || "pc";
+  let id = base;
+  for (let n = 2; used.has(id); n++) id = `${base.slice(0, 19 - String(n).length)}-${n}`;
+  return id;
+}
+
+function readAll() {
+  const entries = boxes().map(read);
+  const used = new Set([...savedIds, ...entries.map((e) => e.id)]);
+  for (const entry of entries) {
+    if (entry.id) continue;
+    entry.id = newId(entry.name, used);
+    used.add(entry.id);
+  }
+  return entries;
+}
 const read = (box) => Object.fromEntries(
   ["id", "name", "video", "serial", "resolution", "fps"].map((n) => [n, field(box, n).value]));
 
@@ -62,19 +84,20 @@ async function load() {
   if (!response.ok) { say("Could not load the settings."); return; }
   const data = await response.json();
   devices = data.devices;
+  savedIds = data.targets.map((t) => t.id);
   $("computers").replaceChildren();
   for (const target of data.targets) addComputer({ ...target, saved: true });
   changed = false;
 }
 
 $("add").onclick = () => {
-  const used = new Set(boxes().map((b) => field(b, "id").value));
+  const names = new Set(boxes().map((b) => field(b, "name").value));
   let n = 1;
-  while (used.has(`pc${n}`)) n++;
+  while (names.has(`Computer ${n}`)) n++;
   // Preselect devices that no other computer is using.
   const free = (kind) => devices[kind].find(
     (d) => d.present && !boxes().some((b) => field(b, kind).value === d.path))?.path ?? "";
-  addComputer({ id: `pc${n}`, name: `Computer ${n}`, video: free("video"),
+  addComputer({ id: "", name: `Computer ${n}`, video: free("video"),
                 serial: free("serial"), resolution: "1920x1080", fps: 60 });
   changed = true;
 };
@@ -96,7 +119,7 @@ $("form").onsubmit = async (e) => {
   const response = await request("/api/settings", {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(boxes().map(read)),
+    body: JSON.stringify(readAll()),
   });
   if (!response.ok) { say(await response.text()); return; }
   await load();

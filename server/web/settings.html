@@ -68,8 +68,8 @@
 
 <template id="computer">
   <fieldset class="card">
-    <label>Name <input data-field="name" maxlength="40" required></label>
-    <label>ID (short and unique) <input data-field="id" maxlength="20" pattern="[a-z0-9\-]+" required></label>
+    <label class="wide">Name <input data-field="name" maxlength="40" required></label>
+    <input data-field="id" type="hidden">
     <label class="wide">Video capture device <select data-field="video" required></select></label>
     <label class="wide">Serial adapter (to the Pico) <select data-field="serial" required></select></label>
     <label>Resolution <select data-field="resolution"></select></label>
