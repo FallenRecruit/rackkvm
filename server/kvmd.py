@@ -22,6 +22,7 @@ sys.path.append(str(HERE.parent / "tools"))
 
 import h264  # noqa: E402
 from audit import Audit  # noqa: E402
+from branding import Branding, check as check_branding  # noqa: E402
 from certificate import Certificate  # noqa: E402
 import accounts  # noqa: E402
 import mailer  # noqa: E402
@@ -432,6 +433,7 @@ async def backup(request):
         "users": {email: {k: v for k, v in user.items() if k != "token"}
                   for email, user in app["users"].all.items()},
         "mail": load(app["mail_file"]),
+        "branding": app["branding"].data,
     })
 
 
@@ -470,6 +472,10 @@ async def restore(request):
     async with app["settings_lock"]:
         try:
             users, macros, mail, targets = check_backup(app, data.get("backup"))
+            # Backups from before branding leave it as it is.
+            branding = data["backup"].get("branding")
+            if branding is not None:
+                branding = check_branding(branding)
         except ValueError as error:
             raise web.HTTPBadRequest(text=str(error))
         sign_everyone_out(app)
@@ -480,6 +486,8 @@ async def restore(request):
         else:
             app["mail_file"].unlink(missing_ok=True)
         save_private(app["targets_file"], targets)
+        if branding is not None:
+            app["branding"].save(branding)
         await apply_targets(app, targets)
     accounts.audit(request, "Restored a backup", email)
     return web.json_response({})
@@ -494,6 +502,7 @@ async def factory_reset(request):
     async with app["settings_lock"]:
         sign_everyone_out(app)
         app["users"].all = {}
+        app["branding"].save({})
         for path in (app["users"].path, app["mail_file"], app["macro_file"],
                      app["targets_file"]):
             path.unlink(missing_ok=True)
@@ -812,6 +821,7 @@ def make_app(config, password):
     state = Path(config.get("state_dir", "/var/lib/multikvm"))
     app["users"] = Users(state / "users.json")
     app["mail_file"] = state / "mail.json"
+    app["branding"] = Branding(state / "branding.json")
     app["reset_sent"], app["tasks"] = {}, set()
     app["dev_dir"] = config.get("dev_dir", "/dev")
     app["sys_dir"] = config.get("sys_dir", "/sys")

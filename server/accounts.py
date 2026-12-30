@@ -21,7 +21,8 @@ PUBLIC = {"/login", "/login.html", "/setup.html", "/forgot.html", "/reset.html",
           "/style.css", "/mobile.css", "/account.js", "/theme.js",
           "/manifest.json", "/icon-192.png", "/icon-512.png",
           "/publicsans-latin.woff2", "/publicsans-latin-ext.woff2",
-          "/exo2-latin.woff2", "/exo2-latin-ext.woff2", "/api/setup", "/api/forgot", "/api/reset"}
+          "/exo2-latin.woff2", "/exo2-latin-ext.woff2", "/api/setup", "/api/forgot", "/api/reset",
+          "/branding.css", "/branding/logo.png"}
 ADMIN_PAGES = {"/settings.html", "/admin.html"}
 
 
@@ -72,6 +73,10 @@ async def require_login(request, handler):
         if request.path in ADMIN_PAGES and not is_admin(request):
             raise web.HTTPFound("/")
     response = await handler(request)
+    if isinstance(response, web.FileResponse) or request.path == "/":
+        branded = request.app["branding"].page(request.path)
+        if branded:
+            response = web.Response(text=branded[0], content_type=branded[1])
     if not response.prepared:
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Frame-Options"] = "DENY"
@@ -263,7 +268,7 @@ async def forgot(request):
         app["reset_sent"][email] = now
         link = password_link(app, email, RESET_SECONDS, base)
         task = asyncio.create_task(send_mail(
-            app, email, "Reset your MultiKVM password",
+            app, email, f"Reset your {app['branding'].name} password",
             f"Open this link within an hour to choose a new password:\n\n{link}\n\n"
             "If you did not ask for this, ignore this email."))
         app["tasks"].add(task)
@@ -290,7 +295,7 @@ async def invite(request, email):
     app = request.app
     base = load(app["mail_file"]).get("url") or request.headers["Origin"]
     link = password_link(app, email, INVITE_SECONDS, base)
-    error = await send_mail(app, email, "Your MultiKVM account",
+    error = await send_mail(app, email, f"Your {app['branding'].name} account",
                             f"An account has been made for you. Open this link within three "
                             f"days to choose your password:\n\n{link}\n")
     return web.json_response({"error": error, "link": link} if error else {})
@@ -389,7 +394,8 @@ async def test_mail(request):
     """Send to the signed-in administrator only."""
     await body(request)
     to = clean_email(current_email(request))
-    error = await send_mail(request.app, to, "MultiKVM test email", "Email is working.\n")
+    error = await send_mail(request.app, to, f"{request.app['branding'].name} test email",
+                            "Email is working.\n")
     return web.json_response({"error": error, "to": to})
 
 
@@ -398,7 +404,41 @@ async def get_audit(request):
     return web.json_response(request.app["audit"].recent())
 
 
+# ------------------------------------------------------------------ Branding
+
+async def brand_css(request):
+    return web.Response(text=request.app["branding"].css(), content_type="text/css")
+
+
+async def brand_logo(request):
+    logo = request.app["branding"].logo
+    if not logo:
+        raise web.HTTPNotFound()
+    return web.Response(body=logo, content_type="image/png")
+
+
+@admin_only
+async def get_branding(request):
+    return web.json_response(request.app["branding"].data)
+
+
+@admin_only
+async def put_branding(request):
+    data = await body(request)
+    try:
+        changed = request.app["branding"].submit(data)
+    except ValueError as error:
+        raise web.HTTPBadRequest(text=str(error))
+    if changed:
+        audit(request, f"Changed the branding: {', '.join(changed)}")
+    return web.json_response({})
+
+
 def add_routes(router):
+    router.add_get("/branding.css", brand_css)
+    router.add_get("/branding/logo.png", brand_logo)
+    router.add_get("/api/branding", get_branding)
+    router.add_put("/api/branding", put_branding)
     router.add_get("/api/audit", get_audit)
     router.add_post("/login", login)
     router.add_post("/api/logout", logout)

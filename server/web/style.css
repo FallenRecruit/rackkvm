@@ -271,3 +271,5 @@ button { touch-action: manipulation; }
 #keybar button { flex: none; min-width: 2.8rem; min-height: 2.4rem; }
 /* Off screen but focusable. 16px stops iOS zooming in on focus. */
 #typing { position: fixed; left: -100px; top: 0; width: 10px; height: 10px; opacity: 0; font-size: 16px; }
+#brand-logo { width: 4rem; height: 4rem; object-fit: contain; border: 1px solid var(--line); border-radius: var(--radius); padding: .25rem; }
+.form-grid > .wide { grid-column: 1 / -1; }

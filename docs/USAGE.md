@@ -110,7 +110,7 @@ and see every category under **Settings**.
 The install password is not used after that.
 
 The sidebar on those pages lists the categories: **My account**, **Preferences**, **Video**, **Status**, **Devices**,
-**Users**, **Email**, **Certificate**, **Audit log**, **Updates and power**, and **Backup and reset**. **Light / dark** switches the
+**Users**, **Email**, **Certificate**, **Branding**, **Audit log**, **Updates and power**, and **Backup and reset**. **Light / dark** switches the
 colours; each browser remembers its choice.
 
 **Users and email:**
@@ -214,6 +214,15 @@ The key is kept on the box in a file only the service can read, and is not part 
 
 If the new certificate stops you getting in, run `sudo rm /var/lib/multikvm/tls.pem` and
 `sudo systemctl restart multikvm` on the box.
+
+## Branding
+
+**Settings**, **Branding** (administrators) replaces the name "MultiKVM", the logo and the accent
+colour, on every page including login, in emails, and on the installed web app. A logo is redrawn
+as a square PNG and also becomes the browser tab icon. Leave the name empty, remove the logo or
+untick the colour to go back to the standard look. Branding is part of backups, and factory reset
+clears it. An app already installed on a phone or computer may keep its old name and icon until it
+is installed again.
 
 ## Audit log
 

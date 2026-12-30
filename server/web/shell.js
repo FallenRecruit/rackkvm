@@ -12,6 +12,7 @@
     ["/admin.html", "users", "Users", "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"],
     ["/admin.html", "email", "Email", "M3 5h18v14H3zM3 7l9 6 9-6"],
     ["/admin.html", "certificate", "Certificate", "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-4.5"],
+    ["/admin.html", "branding", "Branding", "M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"],
     ["/admin.html", "audit", "Audit log", "M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"],
     ["/settings.html", "system", "Updates and power", "M12 3v9M6.5 6.5a8 8 0 1 0 11 0"],
     ["/admin.html", "backup", "Backup and reset", "M4 4h16v5H4zM5 9v11h14V9M10 13h4"],

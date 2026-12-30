@@ -258,6 +258,80 @@ loadMail();
   };
 })();
 
+// ------------------------------------------------------------------ Branding
+
+(() => {
+  const form = document.getElementById("branding");
+  const say = (text) => { document.getElementById("brand-message").textContent = text; };
+  const image = document.getElementById("brand-logo");
+  const remove = document.getElementById("brand-remove");
+  let logo; // undefined keeps the saved one, "" takes it off
+
+  function preview(url) {
+    image.hidden = remove.hidden = !url;
+    if (url) image.src = url;
+  }
+
+  // Whatever is chosen is redrawn as a square PNG, which is what gets stored.
+  async function square(file) {
+    const source = new Image();
+    source.src = URL.createObjectURL(file);
+    await source.decode();
+    let data = "";
+    for (const size of [512, 256, 128]) {
+      const canvas = Object.assign(document.createElement("canvas"), { width: size, height: size });
+      const width = source.naturalWidth || size, height = source.naturalHeight || size;
+      const scale = Math.min(size / width, size / height);
+      canvas.getContext("2d").drawImage(source, (size - width * scale) / 2,
+        (size - height * scale) / 2, width * scale, height * scale);
+      data = canvas.toDataURL("image/png");
+      if (data.length < 390000) break;
+    }
+    URL.revokeObjectURL(source.src);
+    return data;
+  }
+
+  form.file.onchange = async () => {
+    if (!form.file.files.length) return;
+    try {
+      logo = await square(form.file.files[0]);
+    } catch {
+      say("That image could not be read.");
+      return;
+    }
+    preview(logo);
+    say("Press Save to apply.");
+  };
+  remove.onclick = () => {
+    logo = "";
+    form.file.value = "";
+    preview("");
+    say("Press Save to apply.");
+  };
+  form.colour.oninput = () => { form.custom.checked = true; };
+
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    say("Saving…");
+    const response = await fetch("/api/branding", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: form.elements.name.value,
+                             colour: form.custom.checked ? form.colour.value : "", logo }),
+    });
+    if (!response.ok) { say(await response.text()); return; }
+    location.reload(); // the name and colours are part of the page itself
+  };
+
+  fetch("/api/branding").then((r) => (r.ok ? r.json() : null)).then((saved) => {
+    if (!saved) return;
+    form.elements.name.value = saved.name || "";
+    form.custom.checked = !!saved.colour;
+    if (saved.colour) form.colour.value = saved.colour;
+    preview(saved.logo ? `data:image/png;base64,${saved.logo}` : "");
+  });
+})();
+
 // ----------------------------------------------------------------- Audit log
 
 (() => {
@@ -269,6 +343,7 @@ loadMail();
     ["Personal settings", /^(Changed their|Set a password from)/],
     ["Devices", /^Computers:/],
     ["Email", /^Changed the email settings/],
+    ["Branding", /^Changed the branding/],
     ["Certificate", /certificate/],
     ["Updates and power", /^(Started a software update|Rebooted|Shut down)/],
     ["Backup and reset", /^(Downloaded a backup|Restored a backup|Factory reset)/],
