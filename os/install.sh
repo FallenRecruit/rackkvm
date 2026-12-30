@@ -40,6 +40,8 @@ if head=$(repo log -1 --format='%H %cs'); then
 else
     echo "local-copy"
 fi > /opt/multikvm/version
+# What changed, newest first, for the same page. Empty without Git.
+repo log -100 --format='%h %cs %s' > /opt/multikvm/changelog || true
 
 install -d -m 750 -g multikvm /etc/multikvm
 [ -f /etc/multikvm/config.toml ] ||

@@ -264,6 +264,9 @@ installs the newest version from your repository. It disconnects everyone, and y
 afterwards. Setting it up is covered in the
 [installation guide](INSTALL.md#update-from-the-web-page).
 
+**Changelog:** the last 100 changes in the installed version, with their version numbers and dates.
+It lists what is already on the box, not what an update would bring.
+
 **KVM box:** reboots or shuts down the KVM box, not the computers it controls; you type `reboot`
 or `shutdown` to confirm. After a shutdown
 you need the box's power button to start it again.

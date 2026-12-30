@@ -362,6 +362,20 @@ def read_settings(path):
                 if "=" in line and not line.startswith("#"))
 
 
+def read_changelog(path, number):
+    """The installed commits, newest first, each with the version it made."""
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return []
+    changes = []
+    for back, line in enumerate(lines):
+        _, date, subject = (line.split(" ", 2) + ["", ""])[:3]
+        version = f"1.{int(number) - back}" if number.isdigit() else ""
+        changes.append({"version": version, "date": date, "change": subject})
+    return changes
+
+
 @admin_only
 async def get_update(request):
     paths = request.app["update"]
@@ -379,6 +393,7 @@ async def get_update(request):
         # "local-copy" means it was installed from files rather than from Git.
         "version": f"1.{number} ({commit[:7]}, {date})" if number
                    else f"{commit[:7]} {date}".strip() if date else commit,
+        "changes": read_changelog(paths["version"].with_name("changelog"), number),
         "state": status.get("state", ""),
         "message": status.get("message", ""),
         "time": status.get("time", ""),

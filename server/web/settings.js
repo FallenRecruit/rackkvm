@@ -130,6 +130,19 @@ window.addEventListener("beforeunload", (e) => { if (changed) e.preventDefault()
 
 // -------------------------------------------------------------------- Update
 
+let shownVersion;
+
+function changelog(changes) {
+  $("changelog-empty").hidden = changes.length > 0;
+  $("changelog").hidden = !changes.length;
+  $("changelog").replaceChildren(...changes.map((c) => {
+    const item = document.createElement("li");
+    item.append(Object.assign(document.createElement("small"),
+      { textContent: [c.version, c.date].filter(Boolean).join(" · ") }), c.change);
+    return item;
+  }));
+}
+
 async function updateStatus() {
   let info;
   try {
@@ -140,6 +153,11 @@ async function updateStatus() {
   }
   const running = info.state === "running";
   $("update-version").textContent = info.version;
+  // Only when it changes, so scrolling is not undone every few seconds.
+  if (info.version !== shownVersion) {
+    shownVersion = info.version;
+    changelog(info.changes);
+  }
   $("update-repo").textContent = info.repo
     ? `From ${info.repo}` : "No repository set. Edit /etc/multikvm/update.conf on the box.";
   const when = info.time ? new Date(info.time * 1000).toLocaleString() : "";
