@@ -81,6 +81,7 @@ async function loadUsers() {
   const list = response && await request("/api/targets", "user-message");
   if (!list) return;
   const computers = await list.json();
+  const me = await (await fetch("/api/me")).json();
   $("users").replaceChildren(...(await response.json()).flatMap((user) => {
     const row = document.createElement("tr"), access = document.createElement("tr");
     const url = `/api/users/${encodeURIComponent(user.email)}`;
@@ -92,14 +93,17 @@ async function loadUsers() {
       const sent = await request(`${url}/link`, "user-message", "POST", {});
       if (sent) showInvite(await sent.json(), user.email);
     }), "buttons");
-    actions.append(button("Remove", async () => {
-      if (!confirm(`Remove ${user.first} ${user.last}?`)) return;
-      if (await request(url, "user-message", "DELETE")) {
-        $("user-message").textContent = "";
-        toast("User removed.");
-        loadUsers();
-      }
-    }, "danger"));
+    // Nobody can remove their own account.
+    if (user.email !== me.email) {
+      actions.append(button("Remove", async () => {
+        if (!confirm(`Remove ${user.first} ${user.last}?`)) return;
+        if (await request(url, "user-message", "DELETE")) {
+          $("user-message").textContent = "";
+          toast("User removed.");
+          loadUsers();
+        }
+      }, "danger"));
+    }
     access.className = "access";
     cell(access, computerChoices(user, computers, url)).colSpan = 5;
     return [row, access];
